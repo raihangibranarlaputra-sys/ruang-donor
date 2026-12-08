@@ -45,9 +45,7 @@ Masuk memakai **nomor HP** (email lama tetap bisa).
 
 | URL | Isi |
 |---|---|
-| `/` | Beranda: statistik dari DB, form cari pendonor, kegiatan terdekat |
-| `/cari-donor` | Filter golongan darah / lokasi / jarak (Haversine) / nama |
-| `/donor/[id]` | Profil pendonor; kontak hanya untuk pengguna yang login |
+| `/` | Beranda: statistik dari DB, kegiatan terdekat |
 | `/permintaan-darah`, `/permintaan-darah/baru` | Daftar permintaan terbaru + form buat permintaan, tombol "Saya bisa bantu" |
 | `/kegiatan` | Kegiatan mendatang, daftar / batal daftar |
 | `/masuk`, `/daftar` | Autentikasi (bcrypt + sesi di tabel `sessions`) |
@@ -65,7 +63,6 @@ Masuk memakai **nomor HP** (email lama tetap bisa).
 prisma/schema.prisma     model & relasi        prisma/seed.ts   data DEMO
 src/lib/prisma.ts        client tunggal         src/lib/auth.ts  hash password + sesi + guard
 src/app/actions.ts       Server Actions (validasi zod + cek peran + audit log)
-src/lib/donors.ts        query pencarian pendonor (SQL ter-parameter)
 database/schema.sql      SQL setara untuk pgAdmin       docs/   ERD & panduan
 ```
 

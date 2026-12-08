@@ -260,7 +260,6 @@ export async function verifyDonor(fd: FormData) {
   await prisma.donorProfile.update({ where: { id }, data: { isVerified: verified } });
   await prisma.auditLog.create({ data: { actorId: admin.id, action: "DONOR_VERIFY", entity: "donor_profiles", entityId: id, metadata: { verified } } });
   revalidatePath("/admin/pengguna");
-  revalidatePath("/cari-donor");
   go("/admin/pengguna", "ok", verified ? "Pendonor terverifikasi." : "Verifikasi dicabut.");
 }
 
