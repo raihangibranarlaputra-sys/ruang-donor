@@ -6,6 +6,9 @@ import { isBloodType, isDistrict } from "@/lib/blood";
  * GET /api/donors?bloodType=O_POS&city=Bandar%20Lampung&maxKm=10&q=andi
  * Mengembalikan pendonor dari PostgreSQL. Email/telepon TIDAK pernah dikembalikan di endpoint publik ini.
  */
+/** Angka koordinat dari query; teks kosong/bukan angka dianggap tidak ada (bukan NaN). */
+const num = (v: string | null) => (v !== null && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : undefined);
+
 export async function GET(req: Request) {
   const p = new URL(req.url).searchParams;
   const bt = p.get("bloodType");
@@ -17,8 +20,8 @@ export async function GET(req: Request) {
     q: p.get("q") ?? undefined,
     district: isDistrict(p.get("district")) ? p.get("district")! : undefined,
     maxKm: Number(p.get("maxKm")) || undefined,
-    lat: p.has("lat") ? Number(p.get("lat")) : undefined,
-    lng: p.has("lng") ? Number(p.get("lng")) : undefined,
+    lat: num(p.get("lat")),
+    lng: num(p.get("lng")),
   });
   return NextResponse.json({ total: donors.length, donors });
 }
