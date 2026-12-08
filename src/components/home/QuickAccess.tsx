@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Icon } from "@/components/ui";
 
 const ITEMS = [
-  { href: "/cari-donor", icon: "search", title: "Cari Pendonor Darah", text: "Temukan pendonor sesuai golongan darah dan lokasi terdekat." },
   { href: "/jadi-pendonor", icon: "drop", title: "Donor Darah", text: "Daftarkan dirimu sebagai pendonor dan siap membantu kapan saja." },
   { href: "/kegiatan", icon: "calendar", title: "Kegiatan Donor", text: "Ikuti kegiatan donor darah yang diadakan di sekitarmu." },
   { href: "/tentang#faq", icon: "info", title: "Informasi Seputar Donor", text: "Pelajari syarat, manfaat, dan jawaban dari pertanyaan umum." },
@@ -11,7 +10,7 @@ const ITEMS = [
 export default function QuickAccess() {
   return (
     <section aria-label="Akses cepat" className="container-page relative z-10 -mt-20 sm:-mt-24 lg:-mt-28">
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {ITEMS.map((i) => (
           <li key={i.href} className="flex">
             <Link href={i.href} className="card card-hover group flex w-full flex-col p-6">
