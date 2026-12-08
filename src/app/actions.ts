@@ -293,3 +293,29 @@ export async function markNotificationsRead() {
   revalidatePath("/dashboard");
   redirect("/dashboard");
 }
+
+// ───────────────────────── Tips kesehatan ─────────────────────────
+const tipSchema = z.object({
+  title: z.string().trim().min(5, "Judul minimal 5 karakter").max(200),
+  body: z.string().trim().min(10, "Isi minimal 10 karakter").max(2000),
+});
+
+export async function createHealthTip(fd: FormData) {
+  const admin = await requireAdmin();
+  const parsed = tipSchema.safeParse(Object.fromEntries(fd));
+  if (!parsed.success) go("/admin/tips", "error", parsed.error.issues[0]!.message);
+  const tip = await prisma.healthTip.create({ data: parsed.data! });
+  await prisma.auditLog.create({ data: { actorId: admin.id, action: "TIP_CREATE", entity: "health_tips", entityId: tip.id } });
+  revalidatePath("/dashboard");
+  go("/admin/tips", "ok", "Tips ditambahkan.");
+}
+
+export async function setHealthTipActive(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = z.string().uuid().parse(str(fd, "id"));
+  const isActive = str(fd, "active") === "1";
+  await prisma.healthTip.update({ where: { id }, data: { isActive } });
+  await prisma.auditLog.create({ data: { actorId: admin.id, action: "TIP_STATUS", entity: "health_tips", entityId: id, metadata: { isActive } } });
+  revalidatePath("/dashboard");
+  go("/admin/tips", "ok", isActive ? "Tips diaktifkan." : "Tips dinonaktifkan.");
+}

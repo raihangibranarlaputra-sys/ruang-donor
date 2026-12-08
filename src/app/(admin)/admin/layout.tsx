@@ -7,6 +7,7 @@ const ITEMS: NavItem[] = [
   { href: "/admin/petugas", label: "Kelola Petugas", icon: "scan" },
   { href: "/admin/permintaan", label: "Kelola Permintaan", icon: "list" },
   { href: "/admin/kegiatan", label: "Kelola Kegiatan", icon: "calendar" },
+  { href: "/admin/tips", label: "Tips Kesehatan", icon: "heart" },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
