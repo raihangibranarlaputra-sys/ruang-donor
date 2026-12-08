@@ -5,16 +5,17 @@ import { getCurrentUser } from "@/lib/auth";
 import { offerHelp } from "@/app/actions";
 import { BloodBadge, BloodDrop, Flash, Icon, SectionHead, StatusBadge } from "@/components/ui";
 import { timeAgo } from "@/lib/format";
-import { URGENCY_LABEL } from "@/lib/blood";
+import { BLOOD_LABEL, BLOOD_ORDER, URGENCY_LABEL, isBloodType } from "@/lib/blood";
 
 export const metadata: Metadata = { title: "Permintaan Darah" };
 export const dynamic = "force-dynamic";
 
-export default async function PermintaanDarahPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
-  const { ok, error } = await searchParams;
+export default async function PermintaanDarahPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; gol?: string }> }) {
+  const { ok, error, gol } = await searchParams;
+  const bloodType = gol && isBloodType(gol) ? gol : undefined; // nilai lain di URL diabaikan
   const user = await getCurrentUser();
   const requests = await prisma.bloodRequest.findMany({
-    where: { status: { in: ["PENDING", "APPROVED", "FULFILLED"] } },
+    where: { status: { in: ["PENDING", "APPROVED", "FULFILLED"] }, bloodType },
     orderBy: { createdAt: "desc" },
     take: 10,
     include: { hospital: { select: { name: true } }, responses: user ? { where: { donorId: user.id }, select: { id: true } } : false },
@@ -44,8 +45,21 @@ export default async function PermintaanDarahPage({ searchParams }: { searchPara
 
         <section className="card p-5">
           <SectionHead title="Permintaan Terbaru" />
+          <nav aria-label="Filter golongan darah" className="mb-3 flex flex-wrap gap-2">
+            {[undefined, ...BLOOD_ORDER].map((t) => (
+              <Link
+                key={t ?? "semua"}
+                href={t ? { pathname: "/permintaan-darah", query: { gol: t } } : "/permintaan-darah"}
+                scroll={false}
+                aria-current={t === bloodType ? "page" : undefined}
+                className={`rounded-full border px-3 py-1 text-xs font-semibold ${t === bloodType ? "border-brand-600 bg-brand-600 text-white" : "border-brand-200 text-brand-700 hover:bg-brand-50"}`}
+              >
+                {t ? BLOOD_LABEL[t] : "Semua"}
+              </Link>
+            ))}
+          </nav>
           {requests.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted">Belum ada permintaan darah.</p>
+            <p className="py-6 text-center text-sm text-muted">{bloodType ? `Belum ada permintaan golongan darah ${BLOOD_LABEL[bloodType]}.` : "Belum ada permintaan darah."}</p>
           ) : (
             <ul className="divide-y divide-brand-100">
               {requests.map((r) => {
