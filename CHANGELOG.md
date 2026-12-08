@@ -1,0 +1,30 @@
+# Changelog
+
+Semua perubahan penting pada Ruang Donor dicatat di sini.
+
+## [Belum dirilis]
+
+### Ditambahkan
+- Tips kesehatan di dashboard pendonor, beserta data demo dan pengelolaannya oleh Admin (`/admin/tips`).
+- Admin dapat melihat daftar penawar bantuan pada permintaan darah.
+- Filter golongan darah di halaman permintaan darah.
+- Pemohon dapat membatalkan permintaan darahnya sendiri.
+- FAQ seputar donor di halaman Tentang.
+- Halaman 404, halaman error, indikator memuat, dan ikon aplikasi.
+- UDD PMI dan rumah sakit Bandar Lampung pada pilihan fasilitas.
+- Email kontak resmi tim di halaman Tentang.
+- Script `typecheck`, workflow CI, template Pull Request, `CONTRIBUTING.md`, dan `CHANGELOG.md`.
+
+### Diubah
+- Fitur Cari Donor dihapus (halaman, API, query, menu navbar, footer, akses cepat, dan bagian pencarian di beranda); hero beranda disesuaikan.
+- Warna badge status riwayat donor di dashboard disesuaikan dengan statusnya.
+- Kebijakan privasi disesuaikan dengan perilaku aplikasi.
+- README diperbarui (halaman dan fitur terbaru, daftar "Belum ada").
+
+### Diperbaiki
+- Pendaftaran kegiatan tidak lagi bisa melebihi kuota.
+- Validasi tanggal dibutuhkan pada permintaan darah.
+- `unitsFilled` di-reset ketika status permintaan keluar dari FULFILLED.
+- Semua sesi lama dicabut setelah password diganti.
+- Bucket rate limit kedaluwarsa dibuang agar memori tidak membengkak.
+- `sharp` ditambahkan sebagai dependensi langsung agar upload gambar tidak gagal.
