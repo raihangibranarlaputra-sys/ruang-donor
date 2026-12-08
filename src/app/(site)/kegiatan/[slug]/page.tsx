@@ -29,8 +29,10 @@ export default async function KegiatanDetail({ params }: { params: Promise<{ slu
   if (!ev || ev.status === "DRAFT") notFound();
 
   const reg = user
-    ? await prisma.eventRegistration.findFirst({ where: { eventId: ev.id, userId: user.id, status: { not: "CANCELLED" } }, select: { id: true } })
+    ? await prisma.eventRegistration.findFirst({ where: { eventId: ev.id, userId: user.id, status: { not: "CANCELLED" } }, select: { id: true, status: true, ticket: { select: { checkedInAt: true } } } })
     : null;
+  // setelah check-in / donor selesai, pendaftaran tidak bisa dibatalkan lagi
+  const canCancel = !!reg && reg.status === "REGISTERED" && !reg.ticket?.checkedInAt;
   const open = ev.status === "PUBLISHED" && ev.endsAt >= new Date();
   const full = !!ev.quota && ev._count.registrations >= ev.quota;
 
@@ -64,7 +66,7 @@ export default async function KegiatanDetail({ params }: { params: Promise<{ slu
                 <form action={cancelRegistration} className="flex items-center gap-3">
                   <input type="hidden" name="eventId" value={ev.id} />
                   <span className="text-sm font-semibold text-emerald-700">✓ Kamu terdaftar</span>
-                  <button className="text-xs font-semibold text-muted underline hover:text-brand-700">Batalkan</button>
+                  {canCancel && <button className="text-xs font-semibold text-muted underline hover:text-brand-700">Batalkan</button>}
                 </form>
                 <Link href={`/dashboard/tiket/${reg.id}`} className="btn btn-outline">Screening & Tiket</Link>
               </div>

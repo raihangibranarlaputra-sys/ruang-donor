@@ -18,7 +18,7 @@ export default async function KegiatanPage({ searchParams }: { searchParams: Pro
     take: 20,
     include: {
       _count: { select: { registrations: { where: { status: { not: "CANCELLED" } } } } },
-      registrations: user ? { where: { userId: user.id, status: { not: "CANCELLED" } }, select: { id: true } } : false,
+      registrations: user ? { where: { userId: user.id, status: { not: "CANCELLED" } }, select: { id: true, status: true, ticket: { select: { checkedInAt: true } } } } : false,
     },
   });
 
@@ -40,7 +40,12 @@ export default async function KegiatanPage({ searchParams }: { searchParams: Pro
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {events.map((e) => {
-            const registered = Array.isArray(e.registrations) && e.registrations.length > 0;
+            const myReg = (Array.isArray(e.registrations) ? e.registrations[0] : undefined) as
+              | { id: string; status: string; ticket: { checkedInAt: Date | null } | null }
+              | undefined;
+            const registered = !!myReg;
+            // setelah check-in / donor selesai, pendaftaran tidak bisa dibatalkan lagi
+            const canCancel = !!myReg && myReg.status === "REGISTERED" && !myReg.ticket?.checkedInAt;
             const full = !!e.quota && e._count.registrations >= e.quota;
             return (
               <li key={e.id} className="card flex flex-col overflow-hidden">
@@ -69,9 +74,9 @@ export default async function KegiatanPage({ searchParams }: { searchParams: Pro
                     <form action={cancelRegistration} className="flex items-center gap-2">
                       <input type="hidden" name="eventId" value={e.id} />
                       <span className="flex-1 text-sm font-semibold text-emerald-700">✓ Kamu terdaftar</span>
-                      <button className="text-xs font-semibold text-muted underline hover:text-brand-700">Batalkan</button>
+                      {canCancel && <button className="text-xs font-semibold text-muted underline hover:text-brand-700">Batalkan</button>}
                     </form>
-                    <Link href={`/dashboard/tiket/${(e.registrations as { id: string }[])[0]!.id}`} className="btn btn-outline mt-2 w-full">Screening & Tiket</Link>
+                    <Link href={`/dashboard/tiket/${myReg!.id}`} className="btn btn-outline mt-2 w-full">Screening & Tiket</Link>
                     </>
                   ) : (
                     <form action={registerForEvent}>
