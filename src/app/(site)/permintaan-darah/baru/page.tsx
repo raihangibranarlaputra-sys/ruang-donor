@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { createBloodRequest } from "@/app/actions";
 import { Flash } from "@/components/ui";
+import FilteredInput from "@/components/FilteredInput";
 import { BLOOD_LABEL, BLOOD_ORDER, URGENCY_LABEL } from "@/lib/blood";
 
 export const metadata: Metadata = { title: "Buat Permintaan Darah" };
@@ -30,7 +31,7 @@ export default async function BuatPermintaanPage({ searchParams }: { searchParam
         </div>
         <div>
           <label className="label" htmlFor="patientName">Nama pasien</label>
-          <input id="patientName" name="patientName" required minLength={2} maxLength={120} className="input" />
+          <FilteredInput allow="letters" id="patientName" name="patientName" required minLength={2} maxLength={120} className="input" />
           <p className="mt-1 text-xs text-muted">Tidak ditampilkan di halaman publik.</p>
         </div>
         <div className="grid grid-cols-2 gap-4">
