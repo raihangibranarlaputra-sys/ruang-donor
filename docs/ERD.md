@@ -25,6 +25,9 @@ erDiagram
     donor_profiles ||--o{ donations : "riwayat donor"
     hospitals ||--o{ blood_requests : "tujuan"
     hospitals ||--o{ donations : "lokasi"
+    users ||--o{ self_donations : "jadwal donor mandiri"
+    hospitals ||--o{ self_donations : "lokasi"
+    self_donations |o--o| donations : "jadi donor selesai"
     blood_requests ||--o{ blood_request_responses : "ditanggapi"
     blood_requests ||--o{ donations : "dipenuhi lewat"
     donation_events ||--o{ event_registrations : "peserta"
@@ -101,7 +104,15 @@ erDiagram
         timestamptz donated_at
         enum status
     }
-    notifications {
+    self_donations {
+        uuid id PK
+        uuid user_id FK
+        uuid hospital_id FK
+        date planned_for "tanggal rencana datang"
+        enum status "SCHEDULED/COMPLETED/CANCELLED"
+        uuid donation_id FK "UK, terisi saat selesai"
+    }
+notifications {
         uuid id PK
         uuid user_id FK
         boolean is_read
