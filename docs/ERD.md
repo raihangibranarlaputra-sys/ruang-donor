@@ -28,6 +28,7 @@ erDiagram
     users ||--o{ self_donations : "jadwal donor mandiri"
     hospitals ||--o{ self_donations : "lokasi"
     self_donations |o--o| donations : "jadi donor selesai"
+    users ||--o{ self_donations : "Staff mendaftarkan / Medis memeriksa"
     blood_requests ||--o{ blood_request_responses : "ditanggapi"
     blood_requests ||--o{ donations : "dipenuhi lewat"
     donation_events ||--o{ event_registrations : "peserta"
@@ -109,7 +110,14 @@ erDiagram
         uuid user_id FK
         uuid hospital_id FK
         date planned_for "tanggal rencana datang"
-        enum status "SCHEDULED/COMPLETED/CANCELLED"
+        enum status "SCHEDULED/CHECKED_IN/COMPLETED/DEFERRED/CANCELLED"
+        varchar qr_token UK "isi QR, acak"
+        timestamptz checked_in_at "dipindai Staff"
+        uuid checked_in_by_id FK "Staff"
+        date queue_date
+        int queue_number "UK hospital_id+queue_date+queue_number"
+        timestamptz examined_at "diperiksa Medis"
+        uuid examined_by_id FK "Medis"
         uuid donation_id FK "UK, terisi saat selesai"
     }
     notifications {
