@@ -69,7 +69,12 @@ export async function registerForEvent(fd: FormData) {
   if (!user) redirect("/masuk?next=/kegiatan");
   if (user.mustChangePassword) redirect("/ganti-password");
   if (user.role !== "USER" && user.role !== "ADMIN") go("/kegiatan", "error", "Akun petugas tidak dapat mendaftar sebagai peserta donor.");
-  const eventId = z.string().uuid().parse(str(fd, "eventId"));
+  const parsedId = z.string().uuid().safeParse(str(fd, "eventId"));
+  if (!parsedId.success) go("/kegiatan", "error", "Kegiatan tidak tersedia.");
+  const eventId = parsedId.data!;
+  // Sudah terdaftar (atau sudah hadir/selesai donor)? Jangan didaftarkan ulang: status ATTENDED tidak boleh turun jadi REGISTERED.
+  const existing = await prisma.eventRegistration.findUnique({ where: { eventId_userId: { eventId, userId: user.id } }, select: { status: true } });
+  if (existing && existing.status !== "CANCELLED") go("/kegiatan", "ok", "Kamu sudah terdaftar di kegiatan ini.");
   const event = await prisma.donationEvent.findUnique({
     where: { id: eventId },
     include: { _count: { select: { registrations: { where: { status: { not: "CANCELLED" } } } } } },
