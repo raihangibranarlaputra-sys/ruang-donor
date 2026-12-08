@@ -88,8 +88,17 @@ export async function registerForEvent(fd: FormData) {
 
 export async function cancelRegistration(fd: FormData) {
   const user = await requireUser();
-  const eventId = z.string().uuid().parse(str(fd, "eventId"));
-  await prisma.eventRegistration.updateMany({ where: { eventId, userId: user.id }, data: { status: "CANCELLED" } });
+  const parsedId = z.string().uuid().safeParse(str(fd, "eventId"));
+  if (!parsedId.success) go("/kegiatan", "error", "Pendaftaran tidak ditemukan.");
+  const eventId = parsedId.data!;
+  const reg = await prisma.eventRegistration.findUnique({
+    where: { eventId_userId: { eventId, userId: user.id } },
+    select: { status: true, ticket: { select: { checkedInAt: true } } },
+  });
+  if (!reg || reg.status === "CANCELLED") go("/kegiatan", "error", "Pendaftaran tidak ditemukan atau sudah dibatalkan.");
+  // Setelah check-in atau donor selesai, pendaftaran adalah riwayat: tidak boleh dibatalkan.
+  if (reg!.status === "ATTENDED" || reg!.ticket?.checkedInAt) go("/kegiatan", "error", "Pendaftaran tidak bisa dibatalkan karena kamu sudah check-in di lokasi.");
+  await prisma.eventRegistration.updateMany({ where: { eventId, userId: user.id, status: "REGISTERED" }, data: { status: "CANCELLED" } });
   revalidatePath("/kegiatan");
   go("/kegiatan", "ok", "Pendaftaran dibatalkan.");
 }
