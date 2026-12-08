@@ -24,8 +24,8 @@ const requestSchema = z.object({
   bloodType: BLOOD,
   unitsNeeded: z.coerce.number().int().min(1, "Minimal 1 kantong").max(20, "Maksimal 20 kantong"),
   urgency: z.enum(["NORMAL", "URGENT", "CRITICAL"]),
-  // spasi/tanda boleh diketik; bentuk nomor diperiksa setelah dinormalkan (isValidPhone) di createBloodRequest
-  contactPhone: z.string().trim().min(8, "Nomor HP tidak valid (contoh 081234567890)").max(24, "Nomor HP tidak valid (contoh 081234567890)"),
+    // hanya angka; bentuk nomor (08xxxxxxxxxx, atau 62xxxxxxxxxxx yang diubah jadi 08...) diperiksa setelah dinormalkan (isValidPhone) di createBloodRequest
+  contactPhone: z.string().trim().regex(/^[0-9]+$/, "Nomor HP hanya boleh berisi angka.").min(8, "Nomor HP tidak valid (contoh 081234567890)").max(24, "Nomor HP tidak valid (contoh 081234567890)"),
   neededBy: z.string().optional(),
   notes: z.string().max(1000).optional(),
 });
