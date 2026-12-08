@@ -15,7 +15,8 @@
     "dev:lan:https": "node scripts/serve.mjs dev --https",
     "start:lan": "node scripts/serve.mjs start",
     "start:lan:https": "node scripts/serve.mjs start --https",
-    "gen:key": "node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
+      "gen:key": "node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
