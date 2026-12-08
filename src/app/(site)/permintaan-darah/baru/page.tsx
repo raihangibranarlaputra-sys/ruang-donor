@@ -61,7 +61,7 @@ export default async function BuatPermintaanPage({ searchParams }: { searchParam
         </div>
         <div>
           <label className="label" htmlFor="contactPhone">Nomor HP yang bisa dihubungi</label>
-          <input id="contactPhone" name="contactPhone" type="tel" required defaultValue="" placeholder="081234567890" className="input" />
+          <FilteredInput allow="digits" id="contactPhone" name="contactPhone" type="tel" inputMode="numeric" required placeholder="081234567890" className="input" />
         </div>
         <div>
           <label className="label" htmlFor="notes">Catatan (opsional)</label>
