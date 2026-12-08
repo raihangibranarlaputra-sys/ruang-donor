@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, requireAdmin, requireUser } from "@/lib/auth";
-import { DISTRICTS } from "@/lib/blood";
+import { DISTRICTS, STATUS_LABEL } from "@/lib/blood";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
 
 const go = (path: string, key: "ok" | "error", msg: string): never =>
@@ -168,7 +168,7 @@ export async function setRequestStatus(fd: FormData) {
       data: { status, ...(status === "FULFILLED" ? { unitsFilled: req.unitsNeeded } : {}) },
     }),
     prisma.notification.create({
-      data: { userId: req.requesterId, type: "BLOOD_REQUEST", title: "Status permintaan darah diperbarui", body: `Permintaanmu kini berstatus ${status}.`, link: "/dashboard/permintaan" },
+      data: { userId: req.requesterId, type: "BLOOD_REQUEST", title: "Status permintaan darah diperbarui", body: `Permintaanmu kini berstatus ${STATUS_LABEL[status]}.`, link: "/dashboard/permintaan" },
     }),
     prisma.auditLog.create({ data: { actorId: admin.id, action: "REQUEST_STATUS", entity: "blood_requests", entityId: id, metadata: { from: req.status, to: status } } }),
   ]);
