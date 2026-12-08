@@ -39,12 +39,15 @@ export async function createBloodRequest(fd: FormData) {
   if (!isValidPhone(contactPhone)) go("/permintaan-darah/baru", "error", "Nomor HP tidak valid (contoh 081234567890)");
   const hospital = await prisma.hospital.findUnique({ where: { id: d.hospitalId } });
   if (!hospital) go("/permintaan-darah/baru", "error", "Rumah sakit tidak ditemukan");
+    const neededBy = d.neededBy ? wib(d.neededBy) : null;
+  if (neededBy && Number.isNaN(neededBy.getTime())) go("/permintaan-darah/baru", "error", "Tanggal dibutuhkan tidak valid.");
+  if (neededBy && neededBy < new Date()) go("/permintaan-darah/baru", "error", "Tanggal dibutuhkan tidak boleh di masa lalu.");
 
   await prisma.bloodRequest.create({
     data: {
       requesterId: user.id, hospitalId: d.hospitalId, patientName: d.patientName, bloodType: d.bloodType,
       unitsNeeded: d.unitsNeeded, urgency: d.urgency, contactPhone,
-      neededBy: d.neededBy ? wib(d.neededBy) : null, notes: d.notes || null,
+      neededBy, notes: d.notes || null,
     },
   });
   revalidatePath("/permintaan-darah");
