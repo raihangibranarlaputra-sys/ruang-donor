@@ -6,6 +6,8 @@ const FAQ = [
   ["Siapa yang boleh mendonor?", "Umumnya usia 17–65 tahun, berat badan minimal 45 kg, dan dalam kondisi sehat. Pemeriksaan akhir dilakukan oleh petugas medis di lokasi donor."],
   ["Berapa sering boleh donor?", "Jarak antar donor darah lengkap minimal sekitar 3 bulan (90 hari)."],
   ["Apakah Ruang Donor menggantikan PMI?", "Tidak. Ruang Donor membantu mempertemukan pendonor dan pemohon; proses donor tetap dilakukan melalui PMI atau rumah sakit."],
+  ["Apa yang perlu disiapkan sebelum donor?", "Tidur cukup pada malam sebelumnya, makan makanan bergizi terutama yang kaya zat besi, dan perbanyak minum air putih."],
+  ["Apa yang perlu diperhatikan setelah donor?", "Istirahat sekitar 10–15 menit, perbanyak minum, jangan melewatkan makan, dan hindari angkat beban atau aktivitas berat selama 24 jam. Jika pusing atau lemas, segera beri tahu petugas."],
 ];
 
 export default function TentangPage() {
