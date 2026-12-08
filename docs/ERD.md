@@ -112,7 +112,7 @@ erDiagram
         enum status "SCHEDULED/COMPLETED/CANCELLED"
         uuid donation_id FK "UK, terisi saat selesai"
     }
-notifications {
+    notifications {
         uuid id PK
         uuid user_id FK
         boolean is_read
