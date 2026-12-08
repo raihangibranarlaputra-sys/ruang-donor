@@ -5,12 +5,14 @@
 -- buka file ini > Execute (F5).
 -- Butuh PostgreSQL 13+ (gen_random_uuid() bawaan).
 --
--- File ini berisi DUA bagian yang harus dijalankan berurutan dalam satu kali Execute:
+-- File ini berisi TIGA bagian yang harus dijalankan berurutan dalam satu kali Execute:
 --   BAGIAN 1 : skema dasar (tabel, index, foreign key, CHECK)
 --   BAGIAN 2 : revisi (role Staff/Medis/Developer, login nomor HP, reset password oleh
 --              Developer, screening terenkripsi, tiket QR, penugasan petugas, error log,
 --              view agregat screening_stats). Isinya sama dengan
 --              prisma/migrations/20261114000000_roles_screening_tickets/migration.sql
+--   BAGIAN 3 : donor mandiri (tabel self_donations). Isinya sama dengan
+--              prisma/migrations/20261208120000_self_donation/migration.sql
 -- Pakai file ini HANYA di database KOSONG. Kalau memakai Prisma, jangan jalankan file ini;
 -- cukup `npx prisma migrate deploy`.
 -- ============================================================================
@@ -433,3 +435,38 @@ GROUP BY s."status"
 UNION ALL
 SELECT 'ALL'::text, COUNT(*)::int, COUNT(DISTINCT s."user_id")::int
 FROM "screening_submissions" s;
+
+-- ################################ BAGIAN 3 ################################
+
+-- ============================================================================
+-- Ruang Donor - migration 3: donor mandiri (pendonor datang sendiri ke UDD/rumah sakit).
+--
+-- AMAN untuk data lama: hanya MENAMBAH enum dan tabel baru. Tidak ada DROP / DELETE / UPDATE.
+-- ============================================================================
+
+-- ─────────────────────────────── ENUM ───────────────────────────────
+CREATE TYPE "SelfDonationStatus" AS ENUM ('SCHEDULED', 'COMPLETED', 'CANCELLED');
+
+-- ─────────────────────────────── TABEL BARU ───────────────────────────────
+CREATE TABLE "self_donations" (
+    "id" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "user_id" UUID NOT NULL,
+    "hospital_id" UUID NOT NULL,
+    "planned_for" DATE NOT NULL,
+    "status" "SelfDonationStatus" NOT NULL DEFAULT 'SCHEDULED',
+    "donation_id" UUID,
+    "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "self_donations_pkey" PRIMARY KEY ("id")
+);
+
+-- ───────────────────── UNIQUE CONSTRAINT & INDEX ─────────────────────
+CREATE UNIQUE INDEX "self_donations_donation_id_key" ON "self_donations"("donation_id");
+CREATE INDEX "self_donations_user_id_status_idx" ON "self_donations"("user_id", "status");
+CREATE INDEX "self_donations_hospital_id_planned_for_idx" ON "self_donations"("hospital_id", "planned_for");
+CREATE INDEX "self_donations_status_planned_for_idx" ON "self_donations"("status", "planned_for");
+
+-- ─────────────────────────── FOREIGN KEY ───────────────────────────
+ALTER TABLE "self_donations" ADD CONSTRAINT "self_donations_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "self_donations" ADD CONSTRAINT "self_donations_hospital_id_fkey" FOREIGN KEY ("hospital_id") REFERENCES "hospitals"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "self_donations" ADD CONSTRAINT "self_donations_donation_id_fkey" FOREIGN KEY ("donation_id") REFERENCES "donations"("id") ON DELETE SET NULL ON UPDATE CASCADE;
