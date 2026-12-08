@@ -1,5 +1,5 @@
 -- =====================================================================
--- BloodConnect — akses database dengan hak minimum untuk panel Developer
+-- Ruang Donor — akses database dengan hak minimum untuk panel Developer
 -- =====================================================================
 -- Tujuan: panel Developer hanya boleh membaca ANGKA agregat screening,
 -- bukan jawaban/keluhan individual.

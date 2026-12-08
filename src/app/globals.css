@@ -2,7 +2,7 @@
 
 @theme inline {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  /* Identitas BloodConnect: maroon darah (merah tua), pink-maroon lembut, navy untuk teks.
+  /* Identitas Ruang Donor: maroon darah (merah tua), pink-maroon lembut, navy untuk teks.
      Acuan warna darah: #880808 / #8A0303 / #780606. */
   --color-brand-50: #fbeff1;
   --color-brand-100: #f6dde2;

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Menjalankan BloodConnect sebagai server di laptop (bisa diakses perangkat lain di jaringan yang sama).
+ * Menjalankan Ruang Donor sebagai server di laptop (bisa diakses perangkat lain di jaringan yang sama).
  *
  *   node scripts/serve.mjs dev            -> mode pengembangan
  *   node scripts/serve.mjs start          -> mode produksi (jalankan `npm run build` dulu)
@@ -73,7 +73,7 @@ async function loadCert() {
   } catch { /* belum ada */ }
   const selfsigned = (await import("selfsigned")).default;
   const altNames = [{ type: 2, value: "localhost" }, { type: 7, ip: "127.0.0.1" }, ...lan.map((ip) => ({ type: 7, ip }))];
-  const pems = await selfsigned.generate([{ name: "commonName", value: "BloodConnect (laptop sendiri)" }], {
+  const pems = await selfsigned.generate([{ name: "commonName", value: "Ruang Donor (laptop sendiri)" }], {
     days: 365, keySize: 2048, algorithm: "sha256",
     extensions: [{ name: "subjectAltName", altNames }],
   });
@@ -131,7 +131,7 @@ try {
   console.log(`(HTTPS tidak aktif: ${e.message}. Jalankan \`npm install\` lalu mulai ulang agar kamera HP bisa dipakai.)`);
 }
 
-console.log("\nBloodConnect — server laptop");
+console.log("\nRuang Donor — server laptop");
 console.log(`  Mode          : ${mode}`);
 console.log(`  Di laptop ini : http://localhost:${port}`);
 if (lan.length) {

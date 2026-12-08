@@ -1,4 +1,4 @@
-# Panduan Database BloodConnect — PostgreSQL + pgAdmin 4 + Prisma + Next.js
+# Panduan Database Ruang Donor — PostgreSQL + pgAdmin 4 + Prisma + Next.js
 
 Isi paket:
 

@@ -1,5 +1,5 @@
 -- ============================================================================
--- BloodConnect - PostgreSQL schema
+-- Ruang Donor - PostgreSQL schema
 -- Setara dengan prisma/schema.prisma (+ CHECK constraint tambahan).
 -- Jalankan di pgAdmin 4: klik database "bloodconnect" > Tools > Query Tool >
 -- buka file ini > Execute (F5).
@@ -291,7 +291,7 @@ ALTER TABLE "donations"
 
 -- ################################ BAGIAN 2 ################################
 -- ============================================================================
--- BloodConnect - migration 2: role baru, login nomor HP, reset password oleh Developer,
+-- Ruang Donor - migration 2: role baru, login nomor HP, reset password oleh Developer,
 -- screening terenkripsi, tiket QR, penugasan petugas, log error.
 --
 -- AMAN untuk data lama: hanya MENAMBAH enum/kolom/tabel. Tidak ada DROP / DELETE.

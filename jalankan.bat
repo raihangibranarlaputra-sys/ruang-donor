@@ -20,7 +20,7 @@ if not exist "node_modules\sharp" (
     exit /b 1
   )
 )
-echo Menyalakan BloodConnect... biarkan jendela ini tetap terbuka. Tekan Ctrl+C untuk berhenti.
+echo Menyalakan Ruang Donor... biarkan jendela ini tetap terbuka. Tekan Ctrl+C untuk berhenti.
 echo.
 call npm run dev:lan
 pause

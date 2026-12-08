@@ -5,7 +5,7 @@ import "./globals.css";
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "BloodConnect — Satu Langkah Kecil, Bisa Menyelamatkan Nyawa", template: "%s · BloodConnect" },
+  title: { default: "Ruang Donor — Satu Langkah Kecil, Bisa Menyelamatkan Nyawa", template: "%s · Ruang Donor" },
   description: "Temukan pendonor darah di sekitar kamu atau daftarkan diri untuk membantu sesama.",
 };
 

@@ -5,7 +5,7 @@ export type HomeStats = { donors: number; donations: number; events: number; rec
 
 export default function StatsSection({ stats }: { stats: HomeStats }) {
   const items = [
-    { icon: "users", value: stats.donors, label: "Pendonor Terdaftar", note: "profil pendonor di BloodConnect" },
+    { icon: "users", value: stats.donors, label: "Pendonor Terdaftar", note: "profil pendonor di Ruang Donor" },
     { icon: "drop", value: stats.donations, label: "Donasi Terkumpul", note: "donor yang telah selesai dan tercatat" },
     { icon: "calendar", value: stats.events, label: "Kegiatan Donor", note: "kegiatan terjadwal, berlangsung, dan selesai" },
     { icon: "heart", value: stats.recipients, label: "Penerima Bantuan", note: "permintaan darah yang sudah terpenuhi" },
@@ -15,8 +15,8 @@ export default function StatsSection({ stats }: { stats: HomeStats }) {
       <div className="container-page">
         <div className="mx-auto max-w-2xl text-center">
           <span className="eyebrow">Dampak Bersama</span>
-          <h2 id="statistik" className="section-title mt-4">BloodConnect dalam Angka</h2>
-          <p className="mt-3 text-muted">Angka berikut dibaca langsung dari data BloodConnect dan selalu diperbarui.</p>
+          <h2 id="statistik" className="section-title mt-4">Ruang Donor dalam Angka</h2>
+          <p className="mt-3 text-muted">Angka berikut dibaca langsung dari data Ruang Donor dan selalu diperbarui.</p>
         </div>
         <dl className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {items.map((s) => (

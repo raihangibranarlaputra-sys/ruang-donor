@@ -14,7 +14,7 @@ export default async function GantiPasswordPage({ searchParams }: { searchParams
       <h1 className="text-2xl font-extrabold">Ganti password</h1>
       <p className="mb-6 text-sm text-muted">
         {me.mustChangePassword
-          ? "Kamu masuk dengan password sementara. Buat password baru dulu sebelum memakai BloodConnect."
+          ? "Kamu masuk dengan password sementara. Buat password baru dulu sebelum memakai Ruang Donor."
           : "Masukkan password saat ini, lalu password baru."}
       </p>
       <Flash ok={ok} error={error} />

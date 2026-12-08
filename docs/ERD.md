@@ -1,4 +1,4 @@
-# ERD BloodConnect (PostgreSQL)
+# ERD Ruang Donor (PostgreSQL)
 
 Diagram ini memakai Mermaid — tampil otomatis di GitHub, VS Code (ekstensi *Markdown Preview Mermaid Support*), atau tempel ke https://mermaid.live.
 Selain itu, setelah database dibuat, pgAdmin 4 bisa menggambar ERD dari tabel asli: klik kanan database → **ERD Tool** (lihat PANDUAN.md bagian 4).

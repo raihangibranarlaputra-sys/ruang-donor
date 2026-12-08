@@ -12,7 +12,7 @@ export default async function LupaPasswordPage({ searchParams }: { searchParams:
     <div className="mx-auto max-w-md px-4 py-12">
       <h1 className="text-2xl font-extrabold">Lupa password</h1>
       <p className="mb-6 text-sm text-muted">
-        BloodConnect tidak memakai email atau SMS untuk pemulihan. Kirim permintaan di bawah ini, lalu Developer akan memverifikasi
+        Ruang Donor tidak memakai email atau SMS untuk pemulihan. Kirim permintaan di bawah ini, lalu Developer akan memverifikasi
         identitasmu dan memberikan password sementara. Setelah masuk, kamu wajib menggantinya.
       </p>
       <Flash ok={ok} error={error} />

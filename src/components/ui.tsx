@@ -23,7 +23,7 @@ export function Logo({ light = false }: { light?: boolean }) {
         <path d="M14 19h4v4h4v4h-4v4h-4v-4h-4v-4h4z" fill={light ? "#750a1d" : "#fff"} />
       </svg>
       <span className={`text-[1.05rem] ${light ? "text-white" : "text-ink"}`}>
-        Blood<span className={light ? "text-brand-200" : "text-brand-600"}>Connect</span>
+        Ruang <span className={light ? "text-brand-200" : "text-brand-600"}>Donor</span>
       </span>
     </span>
   );

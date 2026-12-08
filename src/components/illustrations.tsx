@@ -1,4 +1,4 @@
-/** Ilustrasi vektor (SVG) BloodConnect. Murni tampilan, tanpa data, aman dipakai di server maupun client. */
+/** Ilustrasi vektor (SVG) Ruang Donor. Murni tampilan, tanpa data, aman dipakai di server maupun client. */
 
 /** Tetesan darah bergaya 3D: gradasi volume, cahaya tepi, kilau, dan tanda tambah timbul. */
 export function BloodDrop3D({ className = "" }: { className?: string }) {

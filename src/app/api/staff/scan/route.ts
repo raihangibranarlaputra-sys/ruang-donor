@@ -36,7 +36,7 @@ export async function POST(req: Request) {
   if (!assigned) return NextResponse.json({ error: "Kamu tidak ditugaskan di kegiatan ini." }, { status: 403 });
 
   const token = parseTicketToken(parsed.data.token);
-  if (!token) return reply("INVALID", "Yang dipindai bukan QR tiket BloodConnect. Pindai QR di halaman tiket peserta.");
+  if (!token) return reply("INVALID", "Yang dipindai bukan QR tiket Ruang Donor. Pindai QR di halaman tiket peserta.");
 
   const ticket = await prisma.ticket.findUnique({
     where: { token },

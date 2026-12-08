@@ -37,7 +37,7 @@ export default async function DashboardPage() {
     <div className="mx-auto max-w-5xl space-y-6">
       <header>
         <h1 className="text-2xl font-extrabold">Halo, {user.name}!</h1>
-        <p className="text-sm text-muted">Terima kasih sudah menjadi bagian dari BloodConnect.</p>
+        <p className="text-sm text-muted">Terima kasih sudah menjadi bagian dari Ruang Donor.</p>
       </header>
 
       {!profile && (
