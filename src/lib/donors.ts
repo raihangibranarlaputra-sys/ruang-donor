@@ -29,7 +29,10 @@ export type DonorSearch = {
 
 /** Cari pendonor dari PostgreSQL. Jarak dihitung dengan rumus Haversine; semua nilai ter-bind sebagai parameter. */
 export async function searchDonors(s: DonorSearch): Promise<DonorRow[]> {
-  const center = s.lat !== undefined && s.lng !== undefined ? { lat: s.lat, lng: s.lng } : isCity(s.city) ? CITY_CENTERS[s.city] : undefined;
+  const center =
+    s.lat !== undefined && s.lng !== undefined && Number.isFinite(s.lat) && Number.isFinite(s.lng)
+      ? { lat: s.lat, lng: s.lng }
+      : isCity(s.city) ? CITY_CENTERS[s.city] : undefined;
   const maxKm = Math.min(Math.max(s.maxKm ?? 25, 1), 100);
   const q = s.q?.trim();
 
