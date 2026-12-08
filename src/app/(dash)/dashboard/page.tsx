@@ -14,10 +14,10 @@ export default async function DashboardPage() {
   const user = await requireUser();
   const yearStart = new Date(new Date().getFullYear(), 0, 1);
 
-  const [profile, notifications, tip] = await Promise.all([
+  const [profile, notifications, tips] = await Promise.all([
     prisma.donorProfile.findUnique({ where: { userId: user.id } }),
     prisma.notification.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 5 }),
-    prisma.healthTip.findFirst({ where: { isActive: true }, orderBy: { createdAt: "desc" } }),
+    prisma.healthTip.findMany({ where: { isActive: true }, orderBy: { createdAt: "desc" }, take: 5 }),
   ]);
   const [total, thisYear, recent] = profile
     ? await Promise.all([
@@ -85,10 +85,17 @@ export default async function DashboardPage() {
         </section>
 
         <div className="space-y-5">
-          {tip && (
+          {tips.length > 0 && (
             <section className="rounded-2xl bg-gradient-to-br from-brand-100 to-brand-200 p-5">
-              <h2 className="font-extrabold">{tip.title}</h2>
-              <p className="mt-2 text-sm text-ink/80">{tip.body}</p>
+              <h2 className="font-extrabold">Tips Kesehatan</h2>
+              <ul className="mt-3 space-y-3">
+                {tips.map((t) => (
+                  <li key={t.id}>
+                    <h3 className="text-sm font-bold">{t.title}</h3>
+                    <p className="mt-0.5 text-sm text-ink/80">{t.body}</p>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
           <section className="card p-5">

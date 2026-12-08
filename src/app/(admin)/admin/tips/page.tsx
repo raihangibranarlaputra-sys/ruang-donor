@@ -17,7 +17,7 @@ export default async function AdminTips({ searchParams }: { searchParams: Promis
     <div className="mx-auto max-w-4xl space-y-6">
       <header>
         <h1 className="text-2xl font-extrabold">Tips Kesehatan</h1>
-        <p className="text-sm text-muted">Dashboard pendonor menampilkan tips aktif yang paling baru dibuat.</p>
+        <p className="text-sm text-muted">Dashboard pendonor menampilkan maksimal 5 tips aktif terbaru.</p>
       </header>
       <Flash ok={ok} error={error} />
 
