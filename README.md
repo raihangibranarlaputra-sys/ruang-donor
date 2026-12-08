@@ -5,6 +5,8 @@ Aplikasi Next.js (App Router) + PostgreSQL + Prisma. Semua data (statistik, pend
 > **Server = laptop Developer.** Cara menjalankan di jaringan lokal (IP LAN, firewall, HTTPS untuk kamera, lupa password, batas privasi): **`docs/MENJALANKAN-SERVER.md`**.
 > Aplikasi **tidak** dikonfigurasi untuk akses internet; hanya jaringan yang sama dengan laptop.
 
+Ingin ikut berkontribusi? Baca **`CONTRIBUTING.md`**. Riwayat perubahan ada di **`CHANGELOG.md`**.
+
 ## Menjalankan (lokal)
 
 **Windows, cara tercepat:** klik dua kali `setup.bat` (sekali), lalu `jalankan.bat`. Lihat `BACA-DULU.txt`. Cara manual ada di bawah.
@@ -18,6 +20,7 @@ Aplikasi Next.js (App Router) + PostgreSQL + Prisma. Semua data (statistik, pend
    npm run db:seed        # data DEMO
    npm run dev:lan        # http://localhost:3000 dan http://<IP laptop>:3000 dari perangkat lain
    ```
+4. (Opsional) Cek tipe TypeScript sebelum commit: `npm run typecheck`.
 
 ## Akun demo (password: `Demo12345!`)
 
@@ -35,10 +38,10 @@ Masuk memakai **nomor HP** (email lama tetap bisa).
 
 | Peran | Boleh | Tidak boleh |
 |---|---|---|
-| **User** | profil, daftar kegiatan, isi screening sendiri, tiket QR, riwayat, badge, leaderboard | halaman peran lain |
+| **User** | profil, daftar kegiatan, isi screening sendiri, tiket QR, riwayat, badge, leaderboard, membuat & membatalkan permintaan darah sendiri, melihat tips kesehatan | halaman peran lain |
 | **Staff** | login, lihat kegiatan yang ditugaskan, pindai QR, check-in | melihat/ubah screening, panel Developer, kelola akun, reset password |
 | **Petugas Medis** | tinjau screening peserta yang sudah check-in di kegiatannya, tandai donor selesai | kelola akun, panel Developer |
-| **Admin** | kelola kegiatan, permintaan, pengguna, buat akun Staff/Medis, penugasan | membaca screening, reset password, panel Developer |
+| **Admin** | kelola kegiatan, permintaan (termasuk melihat daftar penawar bantuan), pengguna, tips kesehatan, buat akun Staff/Medis, penugasan | membaca screening, reset password, panel Developer |
 | **Developer** | statistik agregat, reset password (setelah verifikasi), status server/DB, error log, audit log, pratinjau User/Admin (simulasi) | membaca jawaban/kesehatan individual |
 
 ## Halaman
@@ -46,16 +49,20 @@ Masuk memakai **nomor HP** (email lama tetap bisa).
 | URL | Isi |
 |---|---|
 | `/` | Beranda: statistik dari DB, kegiatan terdekat |
-| `/permintaan-darah`, `/permintaan-darah/baru` | Daftar permintaan terbaru + form buat permintaan, tombol "Saya bisa bantu" |
-| `/kegiatan` | Kegiatan mendatang, daftar / batal daftar |
+| `/permintaan-darah`, `/permintaan-darah/baru` | Daftar permintaan terbaru (bisa difilter menurut golongan darah) + form buat permintaan, tombol "Saya bisa bantu"; pemohon dapat membatalkan permintaannya sendiri |
+| `/kegiatan` | Kegiatan mendatang, daftar / batal daftar (pendaftaran dibatasi sesuai kuota kegiatan) |
+| `/tentang` | Tentang Ruang Donor, FAQ seputar donor (`#faq`), kontak (`#kontak`), dan kebijakan privasi (`#privasi`, masih draf) |
+| `/jadi-pendonor` | Pintasan: belum login → `/daftar`, sudah login → `/dashboard/profil` |
 | `/masuk`, `/daftar` | Autentikasi (bcrypt + sesi di tabel `sessions`) |
-| `/dashboard` (+ `riwayat`, `permintaan`, `profil`) | Dashboard pendonor |
-| `/admin` (+ `pengguna`, `permintaan`, `kegiatan`, `petugas`) | Dashboard admin: statistik, grafik, ubah status, buat kegiatan, akun & penugasan Staff/Medis |
+| `/dashboard` (+ `riwayat`, `permintaan`, `profil`) | Dashboard pendonor, termasuk tips kesehatan |
+| `/admin` (+ `pengguna`, `permintaan`, `kegiatan`, `petugas`, `tips`) | Dashboard admin: statistik, grafik, ubah status, buat kegiatan, kelola tips kesehatan, akun & penugasan Staff/Medis |
 | `/dashboard/tiket`, `/dashboard/pencapaian` | Screening, tiket QR, badge, leaderboard |
-| `/lupa-password`, `/ganti-password` | Permintaan reset (diproses Developer) dan ganti password |
+| `/lupa-password`, `/ganti-password` | Permintaan reset (diproses Developer) dan ganti password (semua sesi lama dicabut setelah password diganti) |
 | `/staff` (+ `kegiatan/[id]`) | Pemindai QR & check-in |
 | `/medis` (+ `kegiatan/[id]`, `screening/[id]`) | Peserta check-in, tinjauan screening, donor selesai |
 | `/developer` (+ `reset-password`, `audit`, `error-log`, `preview`) | Control Panel Developer (hanya agregat) |
+
+Halaman error (`error.tsx`), halaman 404 (`not-found.tsx`), dan indikator memuat (`loading.tsx`) tersedia di `src/app/`.
 
 ## Struktur penting
 
@@ -73,7 +80,7 @@ database/schema.sql      SQL setara untuk pgAdmin       docs/   ERD & panduan
 - Screening dienkripsi AES-256-GCM; Developer hanya membaca view agregat `screening_stats` (opsional: role DB terbatas, `database/least_privilege.sql`).
 - Tiket QR: token acak 256-bit, hanya valid untuk kegiatan & harinya, check-in atomik (tidak bisa dipakai dua kali, aman dari scan paralel).
 - Password sementara hanya dibuat Developer, tampil sekali, wajib diganti; tidak masuk audit log. Rate limit login/daftar/lupa password.
-- Sesi: token acak di cookie httpOnly; DB hanya menyimpan hash SHA-256-nya.
+- Sesi: token acak di cookie httpOnly; DB hanya menyimpan hash SHA-256-nya. Semua sesi lama dicabut saat password diganti.
 - Data pendonor di halaman publik: nama, golongan darah, kecamatan. Nama pasien tidak ditampilkan. Lokasi disimpan sebagai titik perkiraan kecamatan.
 
 ## Upload gambar
@@ -81,4 +88,4 @@ Foto profil dan gambar kegiatan: lihat `docs/UPLOAD-GAMBAR.md`. File disimpan di
 
 ## Belum ada (disarankan sebelum production)
 
-Akses dari internet (sengaja belum dikonfigurasi), verifikasi nomor HP lewat OTP (sengaja tidak memakai SMS), upload foto profil, notifikasi email/WhatsApp, manajemen stok darah, dan isi halaman Tentang/Kebijakan Privasi yang final. Rate limiter bersifat memori proses (reset saat server restart, cukup untuk satu laptop).
+Akses dari internet (sengaja belum dikonfigurasi), verifikasi nomor HP lewat OTP (sengaja tidak memakai SMS), notifikasi email/WhatsApp, manajemen stok darah, tes otomatis, dan finalisasi teks Kebijakan Privasi sesuai UU PDP (saat ini masih draf). Rate limiter bersifat memori proses (reset saat server restart, cukup untuk satu laptop).
