@@ -1,7 +1,7 @@
 import "server-only";
 import { Prisma, type BloodType } from "@prisma/client";
 import { prisma } from "./prisma";
-import { CITY_CENTERS } from "./blood";
+import { CITY_CENTERS, isCity } from "./blood";
 
 export type DonorRow = {
   id: string;
@@ -29,7 +29,7 @@ export type DonorSearch = {
 
 /** Cari pendonor dari PostgreSQL. Jarak dihitung dengan rumus Haversine; semua nilai ter-bind sebagai parameter. */
 export async function searchDonors(s: DonorSearch): Promise<DonorRow[]> {
-  const center = s.lat !== undefined && s.lng !== undefined ? { lat: s.lat, lng: s.lng } : CITY_CENTERS[s.city];
+  const center = s.lat !== undefined && s.lng !== undefined ? { lat: s.lat, lng: s.lng } : isCity(s.city) ? CITY_CENTERS[s.city] : undefined;
   const maxKm = Math.min(Math.max(s.maxKm ?? 25, 1), 100);
   const q = s.q?.trim();
 
