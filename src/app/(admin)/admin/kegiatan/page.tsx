@@ -28,7 +28,7 @@ export default async function AdminKegiatan({ searchParams }: { searchParams: Pr
   return (
     <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_1.3fr]">
       <section>
-        <h1 className="mb-4 text-2xl font-extrabold">Tambah Kegiatan</h1>
+        <h1 className="mb-4 text-2xl font-extrabold">Tambah Kegiatan Donor</h1>
         <Flash ok={ok} error={error} />
         <form action={createEvent} className="card space-y-4 p-5">
           <div><label className="label" htmlFor="title">Judul</label><input id="title" name="title" required minLength={5} className="input" /></div>
