@@ -161,11 +161,13 @@ export async function setRequestStatus(fd: FormData) {
   const admin = await requireAdmin();
   const id = z.string().uuid().parse(str(fd, "id"));
   const status = z.enum(["PENDING", "APPROVED", "FULFILLED", "REJECTED", "CANCELLED"]).parse(str(fd, "status"));
-  const req = await prisma.bloodRequest.findUniqueOrThrow({ where: { id } });
+   const req = await prisma.bloodRequest.findUniqueOrThrow({ where: { id } });
+  // FULFILLED mengisi unitsFilled penuh; keluar dari FULFILLED harus mengembalikannya ke 0.
+  const unitsFilled = status === "FULFILLED" ? req.unitsNeeded : req.status === "FULFILLED" ? 0 : undefined;
   await prisma.$transaction([
     prisma.bloodRequest.update({
       where: { id },
-      data: { status, ...(status === "FULFILLED" ? { unitsFilled: req.unitsNeeded } : {}) },
+      data: { status, ...(unitsFilled !== undefined ? { unitsFilled } : {}) },
     }),
     prisma.notification.create({
       data: { userId: req.requesterId, type: "BLOOD_REQUEST", title: "Status permintaan darah diperbarui", body: `Permintaanmu kini berstatus ${STATUS_LABEL[status]}.`, link: "/dashboard/permintaan" },
