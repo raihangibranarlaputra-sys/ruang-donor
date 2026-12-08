@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Icon } from "@/components/ui";
 import { HeroArt } from "@/components/illustrations";
 
-const POINTS = ["Pencarian gratis dan terbuka", "Kontak pendonor hanya untuk pengguna terdaftar", "Lokasi hanya perkiraan kecamatan"];
+const POINTS = ["Pendaftaran gratis dan terbuka", "Lokasi hanya perkiraan kecamatan"];
 
 export default function Hero() {
   return (
@@ -20,13 +20,10 @@ export default function Hero() {
             <span className="mt-1 block text-brand-600">Bisa Menyelamatkan Nyawa</span>
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg lg:mx-0">
-            Ruang Donor mempertemukan pendonor darah dengan orang yang sedang membutuhkan. Temukan pendonor di sekitarmu atau daftarkan dirimu untuk membantu sesama.
+            Ruang Donor mempertemukan pendonor darah dengan orang yang sedang membutuhkan. Daftarkan dirimu sebagai pendonor atau ikuti kegiatan donor darah di sekitarmu untuk membantu sesama.
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
-            <Link href="/cari-donor" className="btn btn-primary btn-lg">
-              <Icon name="search" className="h-5 w-5" /> Cari Pendonor
-            </Link>
-            <Link href="/jadi-pendonor" className="btn btn-outline btn-lg">
+            <Link href="/jadi-pendonor" className="btn btn-primary btn-lg">
               <Icon name="drop" className="h-5 w-5" /> Jadi Pendonor
             </Link>
           </div>
