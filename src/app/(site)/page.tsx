@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import Hero from "@/components/home/Hero";
 import QuickAccess from "@/components/home/QuickAccess";
-import SearchSection from "@/components/home/SearchSection";
 import StatsSection from "@/components/home/StatsSection";
 import NextEvent from "@/components/home/NextEvent";
 import WhyDonate from "@/components/home/WhyDonate";
@@ -22,7 +21,6 @@ export default async function HomePage() {
     <>
       <Hero />
       <QuickAccess />
-      <SearchSection />
       <StatsSection stats={{ donors, donations, events, recipients }} />
       <NextEvent event={nextEvent} />
       <WhyDonate />
