@@ -1,7 +1,10 @@
 import SideNav, { type NavItem } from "@/components/SideNav";
 import { requireMedic } from "@/lib/auth";
 
-const ITEMS: NavItem[] = [{ href: "/medis", label: "Kegiatan Saya", icon: "heart" }];
+const ITEMS: NavItem[] = [
+  { href: "/medis", label: "Kegiatan Saya", icon: "heart", exact: true },
+  { href: "/medis/mandiri", label: "Donor Mandiri", icon: "drop" },
+];
 
 export default async function MedisLayout({ children }: { children: React.ReactNode }) {
   const medic = await requireMedic(); // hanya peran MEDIC
