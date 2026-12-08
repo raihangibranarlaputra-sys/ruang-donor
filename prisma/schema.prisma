@@ -89,6 +89,13 @@ enum DonationStatus {
   CANCELLED
 }
 
+/// Donor mandiri: pendonor datang sendiri ke UDD/rumah sakit pada tanggal pilihannya (tanpa kegiatan atau permintaan darah)
+enum SelfDonationStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
 enum EventStatus {
   DRAFT
   PUBLISHED
@@ -144,6 +151,7 @@ model User {
   reviewedScreenings    ScreeningSubmission[]  @relation("ScreeningReviewer")
   checkedInTickets      Ticket[]               @relation("TicketCheckin")
   verifiedDonations     Donation[]             @relation("DonationVerifier")
+  selfDonations         SelfDonation[]
 
   @@index([role])
   @@index([status])
@@ -192,6 +200,7 @@ model Hospital {
 
   bloodRequests BloodRequest[]
   donations     Donation[]
+  selfDonations SelfDonation[]
 
   @@unique([name, city])
   @@index([city])
@@ -316,6 +325,7 @@ model Donation {
   event    DonationEvent? @relation(fields: [eventId], references: [id], onDelete: SetNull)
   registration EventRegistration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
   verifiedBy   User?              @relation("DonationVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  selfDonation SelfDonation?
 
   @@index([donorId, donatedAt(sort: Desc)])
   @@index([status, donatedAt])
@@ -323,6 +333,28 @@ model Donation {
   @@index([requestId])
   @@index([eventId])
   @@map("donations")
+}
+
+/// Jadwal donor mandiri: pendonor memilih lokasi dan tanggal sendiri. Saat petugas medis menyatakan selesai,
+/// dibuat baris di `donations` (riwayat, badge, dan leaderboard ikut terbarui) dan `donation_id` terisi.
+model SelfDonation {
+  id         String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String             @map("user_id") @db.Uuid
+  hospitalId String             @map("hospital_id") @db.Uuid
+  plannedFor DateTime           @map("planned_for") @db.Date // tanggal rencana datang (WIB)
+  status     SelfDonationStatus @default(SCHEDULED)
+  donationId String?            @unique @map("donation_id") @db.Uuid // terisi saat selesai: 1 jadwal = maks. 1 donor
+  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hospital Hospital  @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  donation Donation? @relation(fields: [donationId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([hospitalId, plannedFor])
+  @@index([status, plannedFor])
+  @@map("self_donations")
 }
 
 model Notification {
