@@ -8,7 +8,6 @@ import { homeFor, type RoleName } from "@/lib/roles";
 
 const LINKS = [
   { href: "/", label: "Beranda" },
-  { href: "/cari-donor", label: "Cari Donor" },
   { href: "/permintaan-darah", label: "Permintaan Darah" },
   { href: "/kegiatan", label: "Kegiatan" },
   { href: "/tentang", label: "Tentang" },
