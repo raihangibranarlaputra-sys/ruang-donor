@@ -1,0 +1,87 @@
+# BloodConnect
+
+Aplikasi Next.js (App Router) + PostgreSQL + Prisma. Semua data (statistik, pendonor, permintaan darah, kegiatan, dashboard) dibaca dan ditulis ke PostgreSQL lewat backend Next.js — tidak ada data statis.
+
+> **Server = laptop Developer.** Cara menjalankan di jaringan lokal (IP LAN, firewall, HTTPS untuk kamera, lupa password, batas privasi): **`docs/MENJALANKAN-SERVER.md`**.
+> Aplikasi **tidak** dikonfigurasi untuk akses internet; hanya jaringan yang sama dengan laptop.
+
+## Menjalankan (lokal)
+
+**Windows, cara tercepat:** klik dua kali `setup.bat` (sekali), lalu `jalankan.bat`. Lihat `BACA-DULU.txt`. Cara manual ada di bawah.
+
+1. Install **PostgreSQL** + **pgAdmin 4**, lalu buat user `bloodconnect_app` dan database `bloodconnect` — langkah lengkap di `docs/PANDUAN.md` (bagian 1–2).
+2. Salin `.env.example` ke `.env`: isi `DATABASE_URL` dan **`SCREENING_ENC_KEY`** (buat dengan `npm run gen:key`, simpan cadangannya).
+3. Jalankan:
+   ```bash
+   npm install            # postinstall otomatis menjalankan `prisma generate`
+   npx prisma migrate dev # membuat / memperbarui semua tabel (server: `migrate deploy`)
+   npm run db:seed        # data DEMO
+   npm run dev:lan        # http://localhost:3000 dan http://<IP laptop>:3000 dari perangkat lain
+   ```
+
+## Akun demo (password: `Demo12345!`)
+
+Masuk memakai **nomor HP** (email lama tetap bisa).
+
+| Nomor HP | Peran |
+|---|---|
+| `081100000001` | Admin → `/admin` |
+| `081100000002` | Developer → `/developer` |
+| `081100000003` | Staff → `/staff` |
+| `081100000004` | Petugas Medis → `/medis` |
+| `081100000100` | Pendonor (Raihan) → `/dashboard` |
+
+## Peran & hak akses
+
+| Peran | Boleh | Tidak boleh |
+|---|---|---|
+| **User** | profil, daftar kegiatan, isi screening sendiri, tiket QR, riwayat, badge, leaderboard | halaman peran lain |
+| **Staff** | login, lihat kegiatan yang ditugaskan, pindai QR, check-in | melihat/ubah screening, panel Developer, kelola akun, reset password |
+| **Petugas Medis** | tinjau screening peserta yang sudah check-in di kegiatannya, tandai donor selesai | kelola akun, panel Developer |
+| **Admin** | kelola kegiatan, permintaan, pengguna, buat akun Staff/Medis, penugasan | membaca screening, reset password, panel Developer |
+| **Developer** | statistik agregat, reset password (setelah verifikasi), status server/DB, error log, audit log, pratinjau User/Admin (simulasi) | membaca jawaban/kesehatan individual |
+
+## Halaman
+
+| URL | Isi |
+|---|---|
+| `/` | Beranda: statistik dari DB, form cari pendonor, kegiatan terdekat |
+| `/cari-donor` | Filter golongan darah / lokasi / jarak (Haversine) / nama |
+| `/donor/[id]` | Profil pendonor; kontak hanya untuk pengguna yang login |
+| `/permintaan-darah`, `/permintaan-darah/baru` | Daftar permintaan terbaru + form buat permintaan, tombol "Saya bisa bantu" |
+| `/kegiatan` | Kegiatan mendatang, daftar / batal daftar |
+| `/masuk`, `/daftar` | Autentikasi (bcrypt + sesi di tabel `sessions`) |
+| `/dashboard` (+ `riwayat`, `permintaan`, `profil`) | Dashboard pendonor |
+| `/admin` (+ `pengguna`, `permintaan`, `kegiatan`, `petugas`) | Dashboard admin: statistik, grafik, ubah status, buat kegiatan, akun & penugasan Staff/Medis |
+| `/dashboard/tiket`, `/dashboard/pencapaian` | Screening, tiket QR, badge, leaderboard |
+| `/lupa-password`, `/ganti-password` | Permintaan reset (diproses Developer) dan ganti password |
+| `/staff` (+ `kegiatan/[id]`) | Pemindai QR & check-in |
+| `/medis` (+ `kegiatan/[id]`, `screening/[id]`) | Peserta check-in, tinjauan screening, donor selesai |
+| `/developer` (+ `reset-password`, `audit`, `error-log`, `preview`) | Control Panel Developer (hanya agregat) |
+
+## Struktur penting
+
+```
+prisma/schema.prisma     model & relasi        prisma/seed.ts   data DEMO
+src/lib/prisma.ts        client tunggal         src/lib/auth.ts  hash password + sesi + guard
+src/app/actions.ts       Server Actions (validasi zod + cek peran + audit log)
+src/lib/donors.ts        query pencarian pendonor (SQL ter-parameter)
+database/schema.sql      SQL setara untuk pgAdmin       docs/   ERD & panduan
+```
+
+## Keamanan yang diterapkan
+
+- `DATABASE_URL` hanya di server; semua akses DB lewat Route Handler / Server Component / Server Action.
+- Cek peran di server (`requireRole`/`requireStaff`/`requireMedic`/`requireDeveloper` di layout dan lagi di setiap Server Action / API).
+- Screening dienkripsi AES-256-GCM; Developer hanya membaca view agregat `screening_stats` (opsional: role DB terbatas, `database/least_privilege.sql`).
+- Tiket QR: token acak 256-bit, hanya valid untuk kegiatan & harinya, check-in atomik (tidak bisa dipakai dua kali, aman dari scan paralel).
+- Password sementara hanya dibuat Developer, tampil sekali, wajib diganti; tidak masuk audit log. Rate limit login/daftar/lupa password.
+- Sesi: token acak di cookie httpOnly; DB hanya menyimpan hash SHA-256-nya.
+- Data pendonor di halaman publik: nama, golongan darah, kecamatan. Nama pasien tidak ditampilkan. Lokasi disimpan sebagai titik perkiraan kecamatan.
+
+## Upload gambar
+Foto profil dan gambar kegiatan: lihat `docs/UPLOAD-GAMBAR.md`. File disimpan di `storage/uploads` (ikut dicadangkan bersama database).
+
+## Belum ada (disarankan sebelum production)
+
+Akses dari internet (sengaja belum dikonfigurasi), verifikasi nomor HP lewat OTP (sengaja tidak memakai SMS), upload foto profil, notifikasi email/WhatsApp, manajemen stok darah, dan isi halaman Tentang/Kebijakan Privasi yang final. Rate limiter bersifat memori proses (reset saat server restart, cukup untuk satu laptop).

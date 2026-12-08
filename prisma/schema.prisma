@@ -1,0 +1,488 @@
+// BloodConnect - Prisma schema (PostgreSQL)
+// Semua primary key memakai UUID yang dibuat oleh PostgreSQL (gen_random_uuid()),
+// sehingga INSERT manual dari pgAdmin 4 juga otomatis mendapat UUID.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── ENUM ─────────────────────────────
+
+enum Role {
+  USER
+  ADMIN
+  STAFF     // petugas lapangan: hanya scan & check-in tiket
+  MEDIC     // petugas medis: meninjau screening & menyatakan donor selesai
+  DEVELOPER // pengelola sistem: statistik agregat & reset password
+}
+
+enum ResetRequestStatus {
+  PENDING
+  COMPLETED
+  REJECTED
+}
+
+/// Menunggu Pemeriksaan = SUBMITTED, Perlu Pemeriksaan Medis = NEEDS_MEDICAL, Sudah Ditinjau = REVIEWED
+enum ScreeningStatus {
+  SUBMITTED
+  NEEDS_MEDICAL
+  REVIEWED
+}
+
+enum ScreeningOutcome {
+  ELIGIBLE
+  DEFERRED
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+/// Golongan darah + rhesus (A+, A-, B+, B-, AB+, AB-, O+, O-)
+enum BloodType {
+  A_POS
+  A_NEG
+  B_POS
+  B_NEG
+  AB_POS
+  AB_NEG
+  O_POS
+  O_NEG
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum UrgencyLevel {
+  NORMAL
+  URGENT
+  CRITICAL
+}
+
+/// Status permintaan darah: Pending / Disetujui / Terpenuhi (sesuai UI)
+enum RequestStatus {
+  PENDING
+  APPROVED
+  FULFILLED
+  REJECTED
+  CANCELLED
+}
+
+enum ResponseStatus {
+  OFFERED   // pendonor menyatakan siap membantu
+  ACCEPTED  // pemohon/admin menerima
+  DECLINED
+  COMPLETED
+}
+
+enum DonationStatus {
+  SCHEDULED
+  COMPLETED // tampil sebagai "Berhasil" di dashboard
+  CANCELLED
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  ONGOING
+  FINISHED
+  CANCELLED
+}
+
+enum RegistrationStatus {
+  REGISTERED
+  ATTENDED
+  CANCELLED
+}
+
+enum NotificationType {
+  BLOOD_REQUEST
+  EVENT
+  DONATION
+  SYSTEM
+}
+
+// ───────────────────────────── MODEL ─────────────────────────────
+
+model User {
+  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String     @db.VarChar(120)
+  email           String?    @unique @db.VarChar(255) // opsional: login utama memakai nomor HP
+  phone           String?    @unique @db.VarChar(20) // disimpan ternormalisasi: 08xxxxxxxxxx
+  passwordHash    String     @map("password_hash") @db.VarChar(255)
+  mustChangePassword Boolean @default(false) @map("must_change_password") // true setelah password sementara dibuat
+  passwordChangedAt  DateTime? @map("password_changed_at") @db.Timestamptz(6)
+  role            Role       @default(USER)
+  status          UserStatus @default(ACTIVE)
+  avatarUrl       String?    @map("avatar_url") @db.VarChar(500)
+  emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz(6)
+  lastLoginAt     DateTime?  @map("last_login_at") @db.Timestamptz(6)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  donorProfile        DonorProfile?
+  sessions            Session[]
+  bloodRequests       BloodRequest[]         @relation("RequestOwner")
+  requestResponses    BloodRequestResponse[]
+  eventRegistrations  EventRegistration[]
+  notifications       Notification[]
+  createdEvents       DonationEvent[]        @relation("EventCreator")
+  auditLogs           AuditLog[]
+  resetRequests         PasswordResetRequest[] @relation("ResetOwner")
+  handledResetRequests  PasswordResetRequest[] @relation("ResetHandler")
+  eventAssignments      EventAssignment[]      @relation("AssignedUser")
+  createdAssignments    EventAssignment[]      @relation("AssignmentCreator")
+  screenings            ScreeningSubmission[]  @relation("ScreeningOwner")
+  reviewedScreenings    ScreeningSubmission[]  @relation("ScreeningReviewer")
+  checkedInTickets      Ticket[]               @relation("TicketCheckin")
+  verifiedDonations     Donation[]             @relation("DonationVerifier")
+
+  @@index([role])
+  @@index([status])
+  @@map("users")
+}
+
+/// Profil pendonor (1 user = maks. 1 profil pendonor). Dipakai halaman "Cari Donor".
+model DonorProfile {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String    @unique @map("user_id") @db.Uuid
+  bloodType        BloodType @map("blood_type")
+  gender           Gender?
+  birthDate        DateTime? @map("birth_date") @db.Date
+  weightKg         Decimal?  @map("weight_kg") @db.Decimal(5, 2)
+  city             String    @db.VarChar(100)
+  district         String?   @db.VarChar(100) // kecamatan, mis. "Rajabasa"
+  address          String?   @db.VarChar(255)
+  latitude         Decimal?  @db.Decimal(9, 6)
+  longitude        Decimal?  @db.Decimal(9, 6)
+  isAvailable      Boolean   @default(true) @map("is_available") // "Siap dihubungi"
+  isVerified       Boolean   @default(false) @map("is_verified") // badge "Terverifikasi"
+  lastDonationDate DateTime? @map("last_donation_date") @db.Date
+  healthNotes      String?   @map("health_notes")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  donations Donation[]
+
+  @@index([bloodType, city])
+  @@index([city, district])
+  @@index([isAvailable, isVerified])
+  @@map("donor_profiles")
+}
+
+model Hospital {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @db.VarChar(200)
+  address   String?  @db.VarChar(255)
+  city      String   @db.VarChar(100)
+  phone     String?  @db.VarChar(20)
+  latitude  Decimal? @db.Decimal(9, 6)
+  longitude Decimal? @db.Decimal(9, 6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  bloodRequests BloodRequest[]
+  donations     Donation[]
+
+  @@unique([name, city])
+  @@index([city])
+  @@map("hospitals")
+}
+
+/// Permintaan darah ("Buat Permintaan Darah" & "Permintaan Terbaru")
+model BloodRequest {
+  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requesterId  String        @map("requester_id") @db.Uuid
+  hospitalId   String        @map("hospital_id") @db.Uuid
+  patientName  String        @map("patient_name") @db.VarChar(120)
+  bloodType    BloodType     @map("blood_type")
+  unitsNeeded  Int           @map("units_needed")
+  unitsFilled  Int           @default(0) @map("units_filled")
+  urgency      UrgencyLevel  @default(NORMAL)
+  status       RequestStatus @default(PENDING)
+  contactPhone String        @map("contact_phone") @db.VarChar(20)
+  neededBy     DateTime?     @map("needed_by") @db.Timestamptz(6)
+  notes        String?
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  requester User                   @relation("RequestOwner", fields: [requesterId], references: [id], onDelete: Restrict)
+  hospital  Hospital               @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  responses BloodRequestResponse[]
+  donations Donation[]
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([bloodType, status])
+  @@index([hospitalId])
+  @@index([requesterId])
+  @@map("blood_requests")
+}
+
+/// Pendonor yang menawarkan bantuan untuk sebuah permintaan
+model BloodRequestResponse {
+  id        String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requestId String         @map("request_id") @db.Uuid
+  donorId   String         @map("donor_id") @db.Uuid
+  status    ResponseStatus @default(OFFERED)
+  message   String?
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  request BloodRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  donor   User         @relation(fields: [donorId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, donorId])
+  @@index([donorId])
+  @@map("blood_request_responses")
+}
+
+/// Kegiatan donor darah ("Informasi Kegiatan Donor")
+model DonationEvent {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdById   String?     @map("created_by_id") @db.Uuid
+  title         String      @db.VarChar(200)
+  slug          String      @unique @db.VarChar(220)
+  description   String?
+  organizer     String?     @db.VarChar(150) // mis. "PMI Bandar Lampung"
+  locationName  String      @map("location_name") @db.VarChar(200) // mis. "Gedung PMI Lampung"
+  address       String?     @db.VarChar(255)
+  city          String      @db.VarChar(100)
+  latitude      Decimal?    @db.Decimal(9, 6)
+  longitude     Decimal?    @db.Decimal(9, 6)
+  startsAt      DateTime    @map("starts_at") @db.Timestamptz(6)
+  endsAt        DateTime    @map("ends_at") @db.Timestamptz(6)
+  quota         Int?
+  imageUrl      String?     @map("image_url") @db.VarChar(500)
+  status        EventStatus @default(PUBLISHED)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy     User?               @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  registrations EventRegistration[]
+  donations     Donation[]
+  assignments   EventAssignment[]
+  screenings    ScreeningSubmission[]
+
+  @@index([status, startsAt])
+  @@index([city, startsAt])
+  @@map("donation_events")
+}
+
+model EventRegistration {
+  id        String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId   String             @map("event_id") @db.Uuid
+  userId    String             @map("user_id") @db.Uuid
+  status    RegistrationStatus @default(REGISTERED)
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  event DonationEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  screening ScreeningSubmission?
+  ticket    Ticket?
+  donation  Donation?
+
+  @@unique([eventId, userId])
+  @@index([userId])
+  @@map("event_registrations")
+}
+
+/// Riwayat donor ("Riwayat Donor Terakhir", statistik donasi)
+model Donation {
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  donorId    String         @map("donor_id") @db.Uuid // -> donor_profiles.id
+  hospitalId String?        @map("hospital_id") @db.Uuid
+  requestId  String?        @map("request_id") @db.Uuid
+  eventId    String?        @map("event_id") @db.Uuid
+  registrationId String?    @unique @map("registration_id") @db.Uuid // 1 pendaftaran = maks. 1 donor selesai
+  verifiedById   String?    @map("verified_by_id") @db.Uuid // petugas medis yang menyatakan selesai
+  donatedAt  DateTime       @map("donated_at") @db.Timestamptz(6)
+  units      Int            @default(1)
+  status     DonationStatus @default(COMPLETED)
+  notes      String?
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  donor    DonorProfile   @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  hospital Hospital?      @relation(fields: [hospitalId], references: [id], onDelete: SetNull)
+  request  BloodRequest?  @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  event    DonationEvent? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  registration EventRegistration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
+  verifiedBy   User?              @relation("DonationVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([donorId, donatedAt(sort: Desc)])
+  @@index([status, donatedAt])
+  @@index([hospitalId])
+  @@index([requestId])
+  @@index([eventId])
+  @@map("donations")
+}
+
+model Notification {
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  type      NotificationType @default(SYSTEM)
+  title     String           @db.VarChar(200)
+  body      String?
+  link      String?          @db.VarChar(300)
+  isRead    Boolean          @default(false) @map("is_read")
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+/// "Tips Menjaga Kesehatan" di dashboard pendonor
+model HealthTip {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title     String   @db.VarChar(200)
+  body      String
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("health_tips")
+}
+
+/// Session management: token acak dikirim lewat cookie httpOnly,
+/// yang disimpan di DB hanya hash SHA-256-nya.
+model Session {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  tokenHash  String   @unique @map("token_hash") @db.VarChar(64)
+  userAgent  String?  @map("user_agent") @db.VarChar(300)
+  ipAddress  String?  @map("ip_address") @db.VarChar(45)
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+/// Jejak aktivitas admin ("Kelola Laporan")
+model AuditLog {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String   @db.VarChar(100)
+  entity     String   @db.VarChar(100)
+  entityId   String?  @map("entity_id") @db.Uuid
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([entity, entityId])
+  @@index([createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
+
+// ───────────────────── Pemulihan password (ditangani Developer) ─────────────────────
+
+/// Permintaan bantuan lupa password. Tidak memakai email/SMS: Developer memverifikasi pengguna secara manual.
+/// Tidak pernah menyimpan password (lama maupun sementara).
+model PasswordResetRequest {
+  id          String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String?            @map("user_id") @db.Uuid // null bila nomor HP tidak cocok dengan akun mana pun
+  phone       String             @db.VarChar(20)
+  fullName    String             @map("full_name") @db.VarChar(120)
+  info        String?            @db.VarChar(500)
+  status      ResetRequestStatus @default(PENDING)
+  handledById String?            @map("handled_by_id") @db.Uuid
+  handledAt   DateTime?          @map("handled_at") @db.Timestamptz(6)
+  handledNote String?            @map("handled_note") @db.VarChar(300)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user      User? @relation("ResetOwner", fields: [userId], references: [id], onDelete: SetNull)
+  handledBy User? @relation("ResetHandler", fields: [handledById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([userId])
+  @@index([phone])
+  @@map("password_reset_requests")
+}
+
+// ───────────────────── Petugas, screening, dan tiket ─────────────────────
+
+/// Penugasan Staff / petugas medis ke sebuah kegiatan donor.
+model EventAssignment {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId     String   @map("event_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  event     DonationEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User          @relation("AssignedUser", fields: [userId], references: [id], onDelete: Cascade)
+  createdBy User?         @relation("AssignmentCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+  @@map("event_assignments")
+}
+
+/// Jawaban screening. Isi jawaban TERENKRIPSI (AES-256-GCM) di kolom answers_enc.
+/// Hanya petugas medis yang ditugaskan yang dapat mendekripsinya. Developer/Staff/Admin tidak punya jalur baca.
+model ScreeningSubmission {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  registrationId String           @unique @map("registration_id") @db.Uuid
+  userId         String           @map("user_id") @db.Uuid
+  eventId        String           @map("event_id") @db.Uuid
+  status         ScreeningStatus  @default(SUBMITTED)
+  answersEnc     String           @map("answers_enc")
+  outcome        ScreeningOutcome?
+  reviewNoteEnc  String?          @map("review_note_enc")
+  submittedAt    DateTime         @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  reviewedById   String?          @map("reviewed_by_id") @db.Uuid
+  reviewedAt     DateTime?        @map("reviewed_at") @db.Timestamptz(6)
+
+  registration EventRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  user         User              @relation("ScreeningOwner", fields: [userId], references: [id], onDelete: Cascade)
+  event        DonationEvent     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  reviewedBy   User?             @relation("ScreeningReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([eventId, status])
+  @@index([userId])
+  @@map("screening_submissions")
+}
+
+/// Tiket QR. Token acak, tidak memuat data pribadi.
+model Ticket {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  registrationId String    @unique @map("registration_id") @db.Uuid
+  token          String    @unique @db.VarChar(64)
+  issuedAt       DateTime  @default(now()) @map("issued_at") @db.Timestamptz(6)
+  checkedInAt    DateTime? @map("checked_in_at") @db.Timestamptz(6)
+  checkedInById  String?   @map("checked_in_by_id") @db.Uuid
+
+  registration EventRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  checkedInBy  User?             @relation("TicketCheckin", fields: [checkedInById], references: [id], onDelete: SetNull)
+
+  @@index([checkedInAt])
+  @@map("tickets")
+}
+
+/// Log error yang sudah disanitasi (tanpa email, nomor HP, token, atau isi screening).
+model ErrorLog {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  message   String   @db.VarChar(500)
+  route     String?  @db.VarChar(200)
+  method    String?  @db.VarChar(10)
+  digest    String?  @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([createdAt(sort: Desc)])
+  @@map("error_logs")
+}

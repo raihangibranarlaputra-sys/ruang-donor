@@ -1,0 +1,55 @@
+import type { Metadata } from "next";
+import { prisma } from "@/lib/prisma";
+import { setRequestStatus } from "@/app/actions";
+import { BloodBadge, Flash, StatusBadge } from "@/components/ui";
+import { STATUS_LABEL, URGENCY_LABEL } from "@/lib/blood";
+import { fmtDate } from "@/lib/format";
+
+export const metadata: Metadata = { title: "Kelola Permintaan" };
+export const dynamic = "force-dynamic";
+
+export default async function AdminPermintaan({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const { ok, error } = await searchParams;
+  const rows = await prisma.bloodRequest.findMany({
+    orderBy: { createdAt: "desc" }, take: 100,
+    include: { hospital: { select: { name: true } }, requester: { select: { name: true } }, _count: { select: { responses: true } } },
+  });
+
+  return (
+    <div className="mx-auto max-w-6xl">
+      <h1 className="mb-4 text-2xl font-extrabold">Kelola Permintaan Darah</h1>
+      <Flash ok={ok} error={error} />
+      <div className="card overflow-x-auto">
+        <table className="w-full min-w-[820px] text-left text-sm">
+          <thead className="bg-brand-50 text-xs uppercase text-muted">
+            <tr><th className="px-4 py-3">Gol.</th><th className="px-4 py-3">Rumah sakit / Pasien</th><th className="px-4 py-3">Pemohon</th><th className="px-4 py-3">Kantong</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Ubah status</th></tr>
+          </thead>
+          <tbody className="divide-y divide-brand-100">
+            {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-muted">Belum ada permintaan.</td></tr>}
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <td className="px-4 py-3"><BloodBadge type={r.bloodType} /></td>
+                <td className="px-4 py-3">
+                  <div className="font-bold">{r.hospital.name}</div>
+                  <div className="text-xs text-muted">{r.patientName} • {URGENCY_LABEL[r.urgency]} • {fmtDate(r.createdAt)} • {r._count.responses} penawaran</div>
+                </td>
+                <td className="px-4 py-3"><div>{r.requester.name}</div><div className="text-xs text-muted">{r.contactPhone}</div></td>
+                <td className="px-4 py-3">{r.unitsFilled}/{r.unitsNeeded}</td>
+                <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
+                <td className="px-4 py-3">
+                  <form action={setRequestStatus} className="flex gap-2">
+                    <input type="hidden" name="id" value={r.id} />
+                    <select name="status" defaultValue={r.status} aria-label="Status baru" className="input !w-auto !py-1.5">
+                      {Object.entries(STATUS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                    <button className="btn btn-outline !px-3 !py-1.5">Simpan</button>
+                  </form>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

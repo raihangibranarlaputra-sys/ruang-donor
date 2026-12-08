@@ -1,0 +1,43 @@
+BLOODCONNECT - CARA MENJALANKAN (Windows)
+
+SEKALI SAJA, pasang dua program ini (kalau belum):
+  - Node.js  : nodejs.org  (pilih versi LTS)
+  - PostgreSQL: postgresql.org  (ingat password user "postgres"; pastikan sedang menyala)
+
+LALU SETIAP KALI:
+  Klik dua kali  MULAI.bat
+
+  - Pertama kali: ikuti pertanyaan di jendela (tekan Enter untuk Host dan Port,
+    isi password "postgres", ketik YA bila diminta). Tunggu sampai aplikasi menyala.
+  - Berikutnya: langsung menyala.
+  - Browser terbuka sendiri di http://localhost:3000. Biarkan jendela hitam tetap terbuka.
+
+Akun demo (password semuanya Demo12345!):
+  Admin 081100000001 | Developer 081100000002 | Staff 081100000003
+  Petugas Medis 081100000004 | Pendonor 081100000100
+
+Ingin DATA LAMA tetap ada saat pindah ke folder baru?
+  Sebelum klik MULAI.bat, salin file .env dari folder lama ke folder ini.
+  (Dengan begitu penyiapan awal dilewati dan database lama tetap dipakai.)
+
+Dari HP/laptop lain di Wi-Fi yang sama: pakai alamat "Dari HP/laptop lain" di jendela hitam.
+
+SCAN QR TIKET DI HP (Staff): pakai alamat yang diawali https:// di jendela hitam ("Untuk SCAN KAMERA di HP").
+  Pertama kali muncul peringatan "koneksi tidak privat": pilih Lanjutkan / Advanced > Proceed (aman, itu laptopmu sendiri).
+  Lalu izinkan Kamera. QR terbaca otomatis. Dengan alamat http:// biasa, kamera dilarang oleh browser.
+  Peringatan: laptop dan HP harus di Wi-Fi yang sama.
+
+KEGIATAN BARU TIDAK BISA DIPINDAI? Staff hanya bisa memindai kegiatan yang DITUGASKAN kepadanya.
+  Saat Admin membuat kegiatan baru, centang nama Staff di bagian "Tugaskan petugas".
+  Kegiatan lama yang terlanjur dibuat: Admin > Kelola Petugas > "Tugaskan ke Kegiatan".
+  Kegiatan yang belum punya Staff diberi peringatan kuning di Admin > Kelola Kegiatan.
+
+Foto & gambar yang diunggah tersimpan di folder storage. Ikut dicadangkan bersama database.
+
+(setup.bat dan jalankan.bat masih ada, tapi tidak perlu dipakai lagi: MULAI.bat sudah menggantikan keduanya.)
+Penjelasan lengkap: docs/MENJALANKAN-SERVER.md
+
+ERROR "Can't reach database server at localhost:5433"?
+  Artinya PostgreSQL sedang mati (mis. setelah laptop dinyalakan ulang). MULAI.bat sekarang mencoba menyalakannya otomatis
+  (Windows bisa meminta izin Administrator: pilih Ya). Kalau tetap gagal: tekan tombol Windows > ketik "Services" > cari
+  "postgresql-x64-..." > klik kanan > Start. Ubah Startup type jadi Automatic supaya menyala sendiri. Lalu klik MULAI.bat lagi.
