@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { searchDonors } from "@/lib/donors";
-import { DISTRICTS, isBloodType } from "@/lib/blood";
+import { isBloodType, isDistrict } from "@/lib/blood";
 
 /**
  * GET /api/donors?bloodType=O_POS&city=Bandar%20Lampung&maxKm=10&q=andi
@@ -15,7 +15,7 @@ export async function GET(req: Request) {
     bloodType: bt && isBloodType(bt) ? bt : undefined,
     city: p.get("city") ?? "Bandar Lampung",
     q: p.get("q") ?? undefined,
-    district: p.get("district") && p.get("district")! in DISTRICTS ? p.get("district")! : undefined,
+    district: isDistrict(p.get("district")) ? p.get("district")! : undefined,
     maxKm: Number(p.get("maxKm")) || undefined,
     lat: p.has("lat") ? Number(p.get("lat")) : undefined,
     lng: p.has("lng") ? Number(p.get("lng")) : undefined,

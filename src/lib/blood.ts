@@ -7,7 +7,8 @@ export const BLOOD_LABEL: Record<BloodType, string> = {
 // urutan sama seperti filter di desain
 export const BLOOD_ORDER: BloodType[] = ["A_POS", "A_NEG", "B_POS", "B_NEG", "O_POS", "O_NEG", "AB_POS", "AB_NEG"];
 
-export const isBloodType = (v: unknown): v is BloodType => typeof v === "string" && v in BLOOD_LABEL;
+// Object.hasOwn (bukan operator `in`): nama bawaan objek seperti "toString" / "constructor" tidak boleh lolos.
+export const isBloodType = (v: unknown): v is BloodType => typeof v === "string" && Object.hasOwn(BLOOD_LABEL, v);
 
 export const STATUS_LABEL: Record<RequestStatus, string> = {
   PENDING: "Pending", APPROVED: "Disetujui", FULFILLED: "Terpenuhi", REJECTED: "Ditolak", CANCELLED: "Dibatalkan",
@@ -25,6 +26,7 @@ export const CITY_CENTERS: Record<string, { lat: number; lng: number }> = {
   "Bandar Lampung": { lat: -5.42, lng: 105.26 },
 };
 export const CITIES = Object.keys(CITY_CENTERS);
+export const isCity = (v: unknown): v is string => typeof v === "string" && Object.hasOwn(CITY_CENTERS, v);
 
 /** Donor boleh donor lagi setelah 90 hari (kebijakan umum PMI: minimal 2-3 bulan). */
 export const DONOR_INTERVAL_DAYS = 90;
@@ -52,3 +54,5 @@ export const DISTRICTS: Record<string, { lat: number; lng: number }> = {
   "Teluk Betung Utara": { lat: -5.4380, lng: 105.2530 },
   "Way Halim": { lat: -5.3980, lng: 105.2970 },
 };
+
+export const isDistrict = (v: unknown): v is string => typeof v === "string" && Object.hasOwn(DISTRICTS, v);

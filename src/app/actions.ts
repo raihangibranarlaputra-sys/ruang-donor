@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, requireAdmin, requireUser } from "@/lib/auth";
-import { DISTRICTS, STATUS_LABEL } from "@/lib/blood";
+import { DISTRICTS, STATUS_LABEL, isDistrict } from "@/lib/blood";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
 
 const go = (path: string, key: "ok" | "error", msg: string): never =>
@@ -124,7 +124,7 @@ const profileSchema = z.object({
   gender: z.enum(["MALE", "FEMALE"]),
   birthDate: z.string().min(1, "Tanggal lahir wajib diisi"),
   weightKg: z.coerce.number().min(45, "Berat badan minimal 45 kg untuk donor").max(250),
-  district: z.string().refine((v) => v in DISTRICTS, "Pilih kecamatan"),
+  district: z.string().refine(isDistrict, "Pilih kecamatan"),
 });
 
 export async function saveDonorProfile(fd: FormData) {

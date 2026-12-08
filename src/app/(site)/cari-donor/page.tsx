@@ -4,7 +4,7 @@ import { searchDonors } from "@/lib/donors";
 import { getCurrentUser } from "@/lib/auth";
 import { BloodChips, RangeKm } from "@/components/DonorSearchFields";
 import { Avatar, BloodBadge, BloodDrop, Icon } from "@/components/ui";
-import { CITIES, DISTRICTS, isBloodType } from "@/lib/blood";
+import { CITIES, DISTRICTS, isBloodType, isDistrict } from "@/lib/blood";
 
 export const metadata: Metadata = { title: "Cari Donor" };
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export default async function CariDonorPage({ searchParams }: { searchParams: SP
   const sp = await searchParams;
   const bt = one(sp.bloodType);
   const city = CITIES.includes(one(sp.city)) ? one(sp.city) : CITIES[0]!;
-  const district = one(sp.district) in DISTRICTS ? one(sp.district) : "";
+  const district = isDistrict(one(sp.district)) ? one(sp.district) : "";
   const q = one(sp.q);
   const maxKm = Math.min(Math.max(Number(one(sp.maxKm)) || 25, 1), 50);
   const sort = one(sp.sort) === "nama" ? "nama" : "terdekat";
