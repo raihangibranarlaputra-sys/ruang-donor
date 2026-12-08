@@ -92,6 +92,12 @@ async function main() {
     { name: "RS Advent Bandar Lampung", address: "Jl. Teuku Umar No.48", lat: -5.4109, lng: 105.2586 },
     { name: "RS Urip Sumoharjo", address: "Jl. Urip Sumoharjo No.200", lat: -5.3912, lng: 105.2689 },
     { name: "RS Bhayangkara", address: "Jl. Pramuka, Rajabasa", lat: -5.3611, lng: 105.2548 },
+    { name: "UDD PMI Provinsi Lampung", address: "Jl. Sam Ratulangi No.105, Penengahan" },
+    { name: "RSUD Dr. H. Abdul Moeloek", address: "Jl. Dr. Rivai No.6, Penengahan" },
+    { name: "RS Imanuel Way Halim", address: "Jl. Soekarno-Hatta No.1, Way Dadi" },
+    { name: "RS Hermina Lampung", address: "Jl. Tulang Bawang No.21-23, Enggal" },
+    { name: "RS Budi Medika", address: "Jl. Yos Sudarso No.85, Bumi Waras" },
+    { name: "RS Dr. A. Dadi Tjokrodipo", address: "Jl. Basuki Rahmat No.73, Sumur Putri" },
   ];
   const hospitals: Record<string, string> = {};
   for (const h of hospitalData) {
