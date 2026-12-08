@@ -25,7 +25,10 @@ export default async function AdminPermintaan({ searchParams }: { searchParams: 
 
   return (
     <div className="mx-auto max-w-6xl">
-      <h1 className="mb-4 text-2xl font-extrabold">Kelola Permintaan Darah</h1>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-extrabold">Kelola Permintaan Darah</h1>
+        <a href="/api/admin/permintaan-export" className="btn btn-outline">Ekspor CSV</a>
+      </div>
       <Flash ok={ok} error={error} />
       <div className="card overflow-x-auto">
         <table className="w-full min-w-[820px] text-left text-sm">
