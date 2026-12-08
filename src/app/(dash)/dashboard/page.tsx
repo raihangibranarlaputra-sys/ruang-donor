@@ -70,7 +70,7 @@ export default async function DashboardPage() {
                     <div className="text-sm font-bold">{fmtDate(d.donatedAt)}</div>
                     <div className="text-xs text-muted">Donor Darah di {d.hospital?.name ?? d.event?.title ?? "—"}</div>
                   </div>
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${d.status === "COMPLETED" ? "bg-emerald-100 text-emerald-800" : d.status === "SCHEDULED" ? "bg-sky-100 text-sky-800" : "bg-zinc-100 text-zinc-600"}`}>
                     {d.status === "COMPLETED" ? "Berhasil" : d.status === "SCHEDULED" ? "Terjadwal" : "Batal"}
                   </span>
                 </li>
