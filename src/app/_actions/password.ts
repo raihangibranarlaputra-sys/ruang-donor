@@ -3,12 +3,13 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { hashPassword, passwordProblem, requireSignedIn, verifyPassword } from "@/lib/auth";
+import { createSession, hashPassword, passwordProblem, requireSignedIn, verifyPassword } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { go, str } from "@/lib/form";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
 import { hit } from "@/lib/ratelimit";
 import { homeFor } from "@/lib/roles";
+
 
 const GENERIC_OK =
   "Permintaan terkirim. Developer akan memverifikasi identitasmu (misalnya lewat nomor HP yang kamu isi), lalu memberikan password sementara.";
@@ -78,5 +79,8 @@ export async function changePassword(fd: FormData) {
     // audit log TANPA password
     prisma.auditLog.create({ data: { actorId: me.id, action: "PASSWORD_CHANGED", entity: "users", entityId: me.id } }),
   ]);
+   // Cabut semua sesi lama (termasuk di perangkat lain), lalu buat sesi baru untuk perangkat ini.
+  await prisma.session.deleteMany({ where: { userId: me.id } });
+  await createSession(me.id, { ip, userAgent: (await headers()).get("user-agent") ?? undefined });
   go(homeFor(me.role), "ok", "Password berhasil diganti.");
 }
