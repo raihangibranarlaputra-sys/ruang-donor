@@ -73,6 +73,24 @@ export async function offerHelp(fd: FormData) {
   go("/permintaan-darah", "ok", "Terima kasih! Tawaran bantuanmu sudah dicatat.");
 }
 
+/** Pemohon membatalkan permintaannya sendiri, hanya selama masih Pending atau Disetujui. */
+export async function cancelBloodRequest(fd: FormData) {
+  const user = await requireUser();
+  const back = "/dashboard/permintaan";
+  const id = z.string().uuid().safeParse(str(fd, "id"));
+  if (!id.success) go(back, "error", "Permintaan darah tidak ditemukan.");
+  // Pemilik dan status diperiksa di query yang sama, jadi permintaan orang lain tidak bisa dibatalkan.
+  const result = await prisma.bloodRequest.updateMany({
+    where: { id: id.data!, requesterId: user.id, status: { in: ["PENDING", "APPROVED"] } },
+    data: { status: "CANCELLED" },
+  });
+  if (result.count === 0) go(back, "error", "Permintaan ini tidak bisa dibatalkan.");
+  await prisma.auditLog.create({ data: { actorId: user.id, action: "REQUEST_CANCEL", entity: "blood_requests", entityId: id.data! } });
+  revalidatePath("/permintaan-darah");
+  revalidatePath("/admin", "layout");
+  go(back, "ok", "Permintaan darah dibatalkan.");
+}
+
 // ───────────────────────── Kegiatan ─────────────────────────
 export async function registerForEvent(fd: FormData) {
   const user = await getCurrentUser();
