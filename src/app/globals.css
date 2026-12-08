@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  /* Identitas BloodConnect: maroon darah (merah tua), pink-maroon lembut, navy untuk teks.
+     Acuan warna darah: #880808 / #8A0303 / #780606. */
+  --color-brand-50: #fbeff1;
+  --color-brand-100: #f6dde2;
+  --color-brand-200: #ecc0c9;
+  --color-brand-300: #dc919f;
+  --color-brand-400: #c4586c;
+  --color-brand-500: #a82039;
+  --color-brand-600: #8f0f25;
+  --color-brand-700: #750a1d;
+  --color-brand-800: #5a0816;
+  --color-brand-900: #430610;
+  --color-ink: #17233c;
+  --color-navy: #17233c;
+  --color-muted: #5f6b82;
+  --shadow-soft: 0 8px 30px -14px rgba(23, 35, 60, 0.18);
+  --shadow-lift: 0 18px 40px -16px rgba(117, 10, 29, 0.30);
+}
+
+body {
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* chip golongan darah: radio disembunyikan, label berubah saat terpilih */
+.chip {
+  @apply inline-flex min-w-11 cursor-pointer items-center justify-center rounded-lg border border-brand-200 bg-white px-3 py-1.5 text-sm font-semibold text-ink transition select-none hover:border-brand-400;
+}
+input:checked + .chip {
+  @apply border-brand-600 bg-brand-600 text-white shadow-sm;
+}
+input:focus-visible + .chip {
+  @apply outline-2 outline-offset-2 outline-brand-600;
+}
+
+.btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-60;
+}
+.btn-primary {
+  @apply bg-brand-600 text-white shadow-md shadow-brand-600/25 hover:-translate-y-0.5 hover:bg-brand-700 hover:shadow-lg hover:shadow-brand-600/30;
+}
+.btn-lg {
+  @apply px-7 py-3.5 text-base;
+}
+.btn-white {
+  @apply bg-white text-brand-700 shadow-md shadow-black/10 hover:-translate-y-0.5 hover:bg-brand-50;
+}
+.btn-outline {
+  @apply border border-brand-200 bg-white text-brand-700 hover:border-brand-300 hover:bg-brand-50;
+}
+.card {
+  @apply rounded-2xl border border-brand-100/80 bg-white shadow-[var(--shadow-soft)];
+}
+/* kartu yang bisa diklik: naik sedikit saat disentuh */
+.card-hover {
+  @apply transition duration-300 ease-out hover:-translate-y-1 hover:border-brand-200 hover:shadow-[var(--shadow-lift)];
+}
+.container-page {
+  @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+}
+.section-title {
+  @apply text-2xl font-extrabold tracking-tight text-ink sm:text-3xl;
+}
+.eyebrow {
+  @apply inline-flex items-center gap-2 rounded-full bg-brand-50 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-brand-700 ring-1 ring-brand-100;
+}
+
+/* animasi dekoratif halus (dimatikan bagi pengguna yang memilih "kurangi gerakan") */
+@keyframes bc-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+@keyframes bc-float-slow { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-8px) rotate(4deg); } }
+@keyframes bc-beat { 0%, 100% { transform: scale(1); } 8% { transform: scale(1.03); } 16% { transform: scale(1); } 24% { transform: scale(1.02); } }
+@keyframes bc-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+.anim-float { animation: bc-float 6s ease-in-out infinite; }
+.anim-float-slow { animation: bc-float-slow 8s ease-in-out infinite; }
+.anim-beat { animation: bc-beat 4s ease-in-out infinite; transform-origin: 50% 70%; }
+.anim-rise { animation: bc-rise 0.7s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-float, .anim-float-slow, .anim-beat, .anim-rise { animation: none; }
+  .card-hover { transition: none; }
+}
+.input {
+  @apply w-full rounded-xl border border-brand-200 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-muted/70 focus:border-brand-500 focus:ring-2 focus:ring-brand-200;
+}
+.label {
+  @apply mb-1.5 block text-sm font-semibold text-ink;
+}
+
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

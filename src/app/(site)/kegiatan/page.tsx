@@ -1,0 +1,91 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/auth";
+import { cancelRegistration, registerForEvent } from "@/app/actions";
+import { BloodDrop, EventImage, Flash, Icon } from "@/components/ui";
+import { dayOf, fmtTimeRange, monthShort } from "@/lib/format";
+
+export const metadata: Metadata = { title: "Kegiatan Donor Darah" };
+export const dynamic = "force-dynamic";
+
+export default async function KegiatanPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const { ok, error } = await searchParams;
+  const user = await getCurrentUser();
+  const events = await prisma.donationEvent.findMany({
+    where: { status: "PUBLISHED", endsAt: { gte: new Date() } },
+    orderBy: { startsAt: "asc" },
+    take: 20,
+    include: {
+      _count: { select: { registrations: { where: { status: { not: "CANCELLED" } } } } },
+      registrations: user ? { where: { userId: user.id, status: { not: "CANCELLED" } }, select: { id: true } } : false,
+    },
+  });
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8">
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-100 to-brand-50 p-8">
+        <BloodDrop className="absolute -right-6 top-1/2 h-56 -translate-y-1/2 opacity-30" />
+        <div className="relative max-w-md">
+          <h1 className="text-3xl font-extrabold text-brand-800">Kegiatan Donor Darah</h1>
+          <p className="mt-2 text-sm text-muted">Berpartisipasi dalam kegiatan donor darah di berbagai lokasi di Bandar Lampung.</p>
+        </div>
+      </section>
+
+      <h2 className="mb-4 mt-8 text-lg font-extrabold">Kegiatan Mendatang</h2>
+      <Flash ok={ok} error={error} />
+
+      {events.length === 0 ? (
+        <div className="card p-10 text-center text-sm text-muted">Belum ada kegiatan mendatang.</div>
+      ) : (
+        <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {events.map((e) => {
+            const registered = Array.isArray(e.registrations) && e.registrations.length > 0;
+            const full = !!e.quota && e._count.registrations >= e.quota;
+            return (
+              <li key={e.id} className="card flex flex-col overflow-hidden">
+                <Link href={`/kegiatan/${e.slug}`} aria-label={`Lihat detail ${e.title}`} className="block">
+                  <EventImage src={e.imageUrl} alt={`Gambar kegiatan ${e.title}`} className="h-40 w-full" />
+                </Link>
+                <div className="flex flex-1 flex-col p-5">
+                <div className="flex items-start gap-4">
+                  <div className="shrink-0 rounded-xl bg-brand-600 px-3 py-2 text-center text-white">
+                    <div className="text-2xl font-extrabold leading-none">{dayOf(e.startsAt)}</div>
+                    <div className="text-xs font-semibold uppercase">{monthShort(e.startsAt)}</div>
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold leading-snug"><Link href={`/kegiatan/${e.slug}`} className="hover:text-brand-700 hover:underline">{e.title}</Link></h3>
+                    {e.organizer && <p className="text-xs text-muted">{e.organizer}</p>}
+                  </div>
+                </div>
+                <p className="mt-4 flex items-center gap-1.5 text-sm text-muted"><Icon name="pin" className="h-4 w-4" /> {e.locationName}</p>
+                <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><Icon name="clock" className="h-4 w-4" /> {fmtTimeRange(e.startsAt, e.endsAt)}</p>
+                {e.quota && <p className="mt-1 text-xs text-muted">{e._count.registrations} / {e.quota} peserta</p>}
+                <div className="mt-auto pt-4">
+                  {!user ? (
+                    <Link href="/masuk?next=/kegiatan" className="btn btn-outline w-full">Masuk untuk mendaftar</Link>
+                  ) : registered ? (
+                    <>
+                    <form action={cancelRegistration} className="flex items-center gap-2">
+                      <input type="hidden" name="eventId" value={e.id} />
+                      <span className="flex-1 text-sm font-semibold text-emerald-700">✓ Kamu terdaftar</span>
+                      <button className="text-xs font-semibold text-muted underline hover:text-brand-700">Batalkan</button>
+                    </form>
+                    <Link href={`/dashboard/tiket/${(e.registrations as { id: string }[])[0]!.id}`} className="btn btn-outline mt-2 w-full">Screening & Tiket</Link>
+                    </>
+                  ) : (
+                    <form action={registerForEvent}>
+                      <input type="hidden" name="eventId" value={e.id} />
+                      <button disabled={full} className="btn btn-primary w-full">{full ? "Kuota penuh" : "Daftar Sekarang"}</button>
+                    </form>
+                  )}
+                </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

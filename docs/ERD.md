@@ -1,0 +1,186 @@
+# ERD BloodConnect (PostgreSQL)
+
+Diagram ini memakai Mermaid — tampil otomatis di GitHub, VS Code (ekstensi *Markdown Preview Mermaid Support*), atau tempel ke https://mermaid.live.
+Selain itu, setelah database dibuat, pgAdmin 4 bisa menggambar ERD dari tabel asli: klik kanan database → **ERD Tool** (lihat PANDUAN.md bagian 4).
+
+```mermaid
+erDiagram
+    users ||--o| donor_profiles : "punya profil"
+    users ||--o{ sessions : "login"
+    users ||--o{ blood_requests : "membuat"
+    users ||--o{ blood_request_responses : "menawarkan bantuan"
+    users ||--o{ event_registrations : "mendaftar"
+    users ||--o{ notifications : "menerima"
+    users ||--o{ donation_events : "membuat (admin)"
+    users ||--o{ audit_logs : "aktor"
+    users ||--o{ password_reset_requests : "meminta / memproses (Developer)"
+    users ||--o{ event_assignments : "Staff / Medis ditugaskan"
+    users ||--o{ screening_submissions : "mengisi"
+    donation_events ||--o{ event_assignments : "petugas"
+    event_registrations ||--o| screening_submissions : "1 screening"
+    event_registrations ||--o| tickets : "1 tiket QR"
+    event_registrations ||--o| donations : "donor selesai"
+    users ||--o{ tickets : "check-in oleh Staff"
+
+    donor_profiles ||--o{ donations : "riwayat donor"
+    hospitals ||--o{ blood_requests : "tujuan"
+    hospitals ||--o{ donations : "lokasi"
+    blood_requests ||--o{ blood_request_responses : "ditanggapi"
+    blood_requests ||--o{ donations : "dipenuhi lewat"
+    donation_events ||--o{ event_registrations : "peserta"
+    donation_events ||--o{ donations : "hasil"
+
+    users {
+        uuid id PK
+        varchar email UK
+        varchar password_hash
+        varchar name
+        varchar phone UK "login utama, 08xxxxxxxxxx"
+        varchar email UK "opsional (akun lama)"
+        boolean must_change_password
+        enum role "USER|ADMIN|STAFF|MEDIC|DEVELOPER"
+        enum status "ACTIVE|SUSPENDED"
+    }
+    donor_profiles {
+        uuid id PK
+        uuid user_id FK,UK
+        enum blood_type "A_POS..O_NEG"
+        varchar city
+        varchar district
+        decimal latitude
+        decimal longitude
+        boolean is_available
+        boolean is_verified
+        date last_donation_date
+    }
+    hospitals {
+        uuid id PK
+        varchar name "UK bersama city"
+        varchar city
+        decimal latitude
+        decimal longitude
+    }
+    blood_requests {
+        uuid id PK
+        uuid requester_id FK
+        uuid hospital_id FK
+        enum blood_type
+        int units_needed
+        int units_filled
+        enum urgency
+        enum status "PENDING|APPROVED|FULFILLED|..."
+    }
+    blood_request_responses {
+        uuid id PK
+        uuid request_id FK
+        uuid donor_id FK "UK request_id+donor_id"
+        enum status
+    }
+    donation_events {
+        uuid id PK
+        uuid created_by_id FK
+        varchar slug UK
+        varchar title
+        timestamptz starts_at
+        timestamptz ends_at
+        int quota
+        enum status
+    }
+    event_registrations {
+        uuid id PK
+        uuid event_id FK "UK event_id+user_id"
+        uuid user_id FK
+        enum status
+    }
+    donations {
+        uuid id PK
+        uuid donor_id FK "-> donor_profiles"
+        uuid hospital_id FK
+        uuid request_id FK
+        uuid event_id FK
+        timestamptz donated_at
+        enum status
+    }
+    notifications {
+        uuid id PK
+        uuid user_id FK
+        boolean is_read
+    }
+    health_tips {
+        uuid id PK
+        varchar title
+        boolean is_active
+    }
+    sessions {
+        uuid id PK
+        uuid user_id FK
+        varchar token_hash UK
+        timestamptz expires_at
+    }
+    audit_logs {
+        uuid id PK
+        uuid actor_id FK
+        varchar action
+        varchar entity
+        jsonb metadata "disaring: tanpa password/jawaban/token"
+    }
+    password_reset_requests {
+        uuid id PK
+        uuid user_id FK "null bila nomor tidak terdaftar"
+        varchar phone
+        varchar full_name "nama yang diketik peminta"
+        varchar info "keterangan akun dari peminta"
+        enum status "PENDING|COMPLETED|REJECTED"
+        uuid handled_by_id FK "hanya Developer"
+    }
+    event_assignments {
+        uuid id PK
+        uuid event_id FK "UK event_id+user_id"
+        uuid user_id FK "Staff atau Medis"
+    }
+    screening_submissions {
+        uuid id PK
+        uuid registration_id FK,UK
+        uuid user_id FK
+        uuid event_id FK
+        text answers_enc "AES-256-GCM, bukan teks asli"
+        enum status "SUBMITTED|NEEDS_MEDICAL|REVIEWED"
+        enum outcome "ELIGIBLE|DEFERRED"
+        text review_note_enc "terenkripsi"
+    }
+    tickets {
+        uuid id PK
+        uuid registration_id FK,UK
+        varchar token UK "acak 256-bit, tanpa data pribadi"
+        timestamptz checked_in_at "null = belum dipakai"
+        uuid checked_in_by_id FK "Staff"
+    }
+    error_logs {
+        uuid id PK
+        varchar message "sudah disanitasi, maks 500"
+        varchar route
+        timestamptz created_at
+    }
+```
+
+### View agregat untuk Developer
+
+`screening_stats` (view, bukan tabel) berisi hanya `status`, `total`, `users` per status ditambah baris `ALL`.
+Panel Developer membaca view ini saja. Role database `bloodconnect_dev_stats` (lihat `database/least_privilege.sql`) hanya diberi `SELECT` pada view ini.
+
+## Pemetaan fitur UI → tabel
+
+| Bagian UI (gambar referensi) | Sumber data |
+|---|---|
+| Statistik beranda: Pendonor Terdaftar / Donasi Terkumpul / Kegiatan Donor | `COUNT` dari `donor_profiles`, `donations` (COMPLETED), `donation_events` |
+| Cari Pendonor (filter golongan darah, lokasi, jarak, "Terverifikasi", "Siap dihubungi") | `donor_profiles` + `users` (jarak dihitung Haversine dari latitude/longitude) |
+| Informasi Kegiatan / Kegiatan Mendatang / Daftar Sekarang | `donation_events`, `event_registrations` |
+| Buat Permintaan Darah / Permintaan Terbaru (Pending, Disetujui, Terpenuhi) | `blood_requests`, `hospitals`, `blood_request_responses` |
+| Dashboard pendonor (Total Donor, Riwayat Donor Terakhir, Status, Tips) | `donations`, `donor_profiles`, `health_tips`, `notifications` |
+| Dashboard admin (Kelola Pengguna/Donor/Permintaan/Kegiatan/Laporan, grafik, golongan darah) | semua tabel + `audit_logs`; grafik memakai `GROUP BY` |
+| Login (nomor HP) / sesi | `users`, `sessions` |
+| Lupa password (diproses Developer) | `password_reset_requests`, `users`, `audit_logs` |
+| Screening & tiket QR | `screening_submissions` (terenkripsi), `tickets`, `event_registrations` |
+| Penugasan Staff / Medis, scan, check-in | `event_assignments`, `tickets` |
+| Donor selesai, riwayat, badge, leaderboard | `donations` (satu per pendaftaran, diverifikasi Medis), `donor_profiles` |
+| Control Panel Developer | `screening_stats` (view), hitungan tabel, `error_logs`, `audit_logs` |
