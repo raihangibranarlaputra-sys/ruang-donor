@@ -60,7 +60,7 @@ export default async function PermintaanDarahPage({ searchParams }: { searchPara
                       </div>
                     </div>
                     <StatusBadge status={r.status} />
-                    {user && r.status !== "FULFILLED" && (
+                    {user && r.status !== "FULFILLED" && r.requesterId !== user.id && (
                       alreadyOffered ? (
                         <span className="text-xs font-semibold text-emerald-700">Kamu sudah menawarkan</span>
                       ) : (

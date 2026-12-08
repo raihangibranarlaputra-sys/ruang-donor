@@ -56,11 +56,15 @@ export async function offerHelp(fd: FormData) {
   const user = await requireUser();
   const profile = await prisma.donorProfile.findUnique({ where: { userId: user.id } });
   if (!profile) go("/dashboard/profil", "error", "Lengkapi profil pendonor dulu untuk menawarkan bantuan.");
-  const requestId = z.string().uuid().parse(str(fd, "requestId"));
+  const requestId = z.string().uuid().safeParse(str(fd, "requestId"));
+  if (!requestId.success) go("/permintaan-darah", "error", "Permintaan darah tidak ditemukan.");
+  const request = await prisma.bloodRequest.findUnique({ where: { id: requestId.data }, select: { requesterId: true, status: true } });
+  if (!request || !["PENDING", "APPROVED"].includes(request.status)) go("/permintaan-darah", "error", "Permintaan darah ini sudah tidak membutuhkan bantuan.");
+  if (request!.requesterId === user.id) go("/permintaan-darah", "error", "Kamu tidak bisa menawarkan bantuan untuk permintaanmu sendiri.");
   await prisma.bloodRequestResponse.upsert({
-    where: { requestId_donorId: { requestId, donorId: user.id } },
+    where: { requestId_donorId: { requestId: requestId.data!, donorId: user.id } },
     update: {},
-    create: { requestId, donorId: user.id },
+    create: { requestId: requestId.data!, donorId: user.id },
   });
   revalidatePath("/permintaan-darah");
   go("/permintaan-darah", "ok", "Terima kasih! Tawaran bantuanmu sudah dicatat.");
