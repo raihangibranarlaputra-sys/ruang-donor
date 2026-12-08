@@ -24,7 +24,8 @@ const requestSchema = z.object({
   bloodType: BLOOD,
   unitsNeeded: z.coerce.number().int().min(1, "Minimal 1 kantong").max(20, "Maksimal 20 kantong"),
   urgency: z.enum(["NORMAL", "URGENT", "CRITICAL"]),
-  contactPhone: z.string().regex(/^(\+62|62|0)8[0-9]{7,12}$/, "Nomor HP tidak valid (contoh 081234567890)"),
+  // spasi/tanda boleh diketik; bentuk nomor diperiksa setelah dinormalkan (isValidPhone) di createBloodRequest
+  contactPhone: z.string().trim().min(8, "Nomor HP tidak valid (contoh 081234567890)").max(24, "Nomor HP tidak valid (contoh 081234567890)"),
   neededBy: z.string().optional(),
   notes: z.string().max(1000).optional(),
 });
@@ -34,13 +35,15 @@ export async function createBloodRequest(fd: FormData) {
   const parsed = requestSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) go("/permintaan-darah/baru", "error", parsed.error.issues[0]!.message);
   const d = parsed.data!;
+  const contactPhone = normalizePhone(d.contactPhone);
+  if (!isValidPhone(contactPhone)) go("/permintaan-darah/baru", "error", "Nomor HP tidak valid (contoh 081234567890)");
   const hospital = await prisma.hospital.findUnique({ where: { id: d.hospitalId } });
   if (!hospital) go("/permintaan-darah/baru", "error", "Rumah sakit tidak ditemukan");
 
   await prisma.bloodRequest.create({
     data: {
       requesterId: user.id, hospitalId: d.hospitalId, patientName: d.patientName, bloodType: d.bloodType,
-      unitsNeeded: d.unitsNeeded, urgency: d.urgency, contactPhone: d.contactPhone,
+      unitsNeeded: d.unitsNeeded, urgency: d.urgency, contactPhone,
       neededBy: d.neededBy ? wib(d.neededBy) : null, notes: d.notes || null,
     },
   });
