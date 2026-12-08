@@ -92,7 +92,9 @@ enum DonationStatus {
 /// Donor mandiri: pendonor datang sendiri ke UDD/rumah sakit pada tanggal pilihannya (tanpa kegiatan atau permintaan darah)
 enum SelfDonationStatus {
   SCHEDULED
+  CHECKED_IN // sudah dipindai & didaftarkan Staff, punya nomor antrian
   COMPLETED
+  DEFERRED   // diperiksa petugas medis, belum layak donor
   CANCELLED
 }
 
@@ -151,7 +153,9 @@ model User {
   reviewedScreenings    ScreeningSubmission[]  @relation("ScreeningReviewer")
   checkedInTickets      Ticket[]               @relation("TicketCheckin")
   verifiedDonations     Donation[]             @relation("DonationVerifier")
-  selfDonations         SelfDonation[]
+  selfDonations         SelfDonation[]         @relation("SelfDonationOwner")
+  checkedInSelfDonations SelfDonation[]        @relation("SelfDonationCheckin")
+  examinedSelfDonations  SelfDonation[]        @relation("SelfDonationExam")
 
   @@index([role])
   @@index([status])
@@ -343,14 +347,25 @@ model SelfDonation {
   hospitalId String             @map("hospital_id") @db.Uuid
   plannedFor DateTime           @map("planned_for") @db.Date // tanggal rencana datang (WIB)
   status     SelfDonationStatus @default(SCHEDULED)
+  qrToken    String             @unique @map("qr_token") @db.VarChar(64) // isi QR (acak, tanpa data pribadi)
+  checkedInAt   DateTime?       @map("checked_in_at") @db.Timestamptz(6) // dipindai & didaftarkan Staff
+  checkedInById String?         @map("checked_in_by_id") @db.Uuid
+  queueDate     DateTime?       @map("queue_date") @db.Date // tanggal antrian (WIB)
+  queueNumber   Int?            @map("queue_number") // urut per lokasi per hari
+  examinedAt    DateTime?       @map("examined_at") @db.Timestamptz(6) // diperiksa Medis (selesai / ditunda)
+  examinedById  String?         @map("examined_by_id") @db.Uuid
   donationId String?            @unique @map("donation_id") @db.Uuid // terisi saat selesai: 1 jadwal = maks. 1 donor
   createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  hospital Hospital  @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
-  donation Donation? @relation(fields: [donationId], references: [id], onDelete: SetNull)
+  user        User      @relation("SelfDonationOwner", fields: [userId], references: [id], onDelete: Cascade)
+  hospital    Hospital  @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  donation    Donation? @relation(fields: [donationId], references: [id], onDelete: SetNull)
+  checkedInBy User?     @relation("SelfDonationCheckin", fields: [checkedInById], references: [id], onDelete: SetNull)
+  examinedBy  User?     @relation("SelfDonationExam", fields: [examinedById], references: [id], onDelete: SetNull)
 
+  @@unique([hospitalId, queueDate, queueNumber])
+  @@index([queueDate, status])
   @@index([userId, status])
   @@index([hospitalId, plannedFor])
   @@index([status, plannedFor])
