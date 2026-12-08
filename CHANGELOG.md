@@ -5,6 +5,7 @@ Semua perubahan penting pada Ruang Donor dicatat di sini.
 ## [Belum dirilis]
 
 ### Ditambahkan
+- Donor mandiri: pendonor memilih UDD PMI atau rumah sakit dan tanggal sendiri (`/dashboard/mandiri`), petugas medis menyatakan selesai (`/medis/mandiri`) dan riwayat, leaderboard, serta badge ikut terbarui. Tabel baru `self_donations`.
 - Tips kesehatan di dashboard pendonor, beserta data demo dan pengelolaannya oleh Admin (`/admin/tips`).
 - Admin dapat melihat daftar penawar bantuan pada permintaan darah.
 - Filter golongan darah di halaman permintaan darah.
