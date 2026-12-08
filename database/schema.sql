@@ -470,3 +470,4 @@ CREATE INDEX "self_donations_status_planned_for_idx" ON "self_donations"("status
 ALTER TABLE "self_donations" ADD CONSTRAINT "self_donations_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "self_donations" ADD CONSTRAINT "self_donations_hospital_id_fkey" FOREIGN KEY ("hospital_id") REFERENCES "hospitals"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "self_donations" ADD CONSTRAINT "self_donations_donation_id_fkey" FOREIGN KEY ("donation_id") REFERENCES "donations"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
