@@ -11,6 +11,9 @@ type Result = {
   event?: string;
   justCheckedIn?: boolean;
   otherEventId?: string;
+  detail?: string; // baris tambahan (mis. lokasi dan golongan darah pada donor mandiri)
+  nextHref?: string; // bila ada: tombol lanjut (donor mandiri) menggantikan tombol Check-in
+  nextLabel?: string;
 };
 
 // BarcodeDetector (bawaan Chrome/Android) lebih cepat & tahan blur daripada jsQR; dipakai bila ada, jsQR sebagai cadangan.
@@ -26,7 +29,8 @@ const STYLE: Record<Result["state"], string> = {
   INVALID: "border-rose-300 bg-rose-50 text-rose-900",
 };
 
-export default function Scanner({ eventId }: { eventId: string }) {
+/** endpoint bawaan = tiket kegiatan (butuh eventId). Donor mandiri memakai endpoint sendiri tanpa eventId. */
+export default function Scanner({ eventId, endpoint = "/api/staff/scan" }: { eventId?: string; endpoint?: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number>(0);
@@ -55,7 +59,7 @@ export default function Scanner({ eventId }: { eventId: string }) {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/staff/scan", {
+      const res = await fetch(endpoint, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ eventId, token, action }),
       });
@@ -198,10 +202,14 @@ export default function Scanner({ eventId }: { eventId: string }) {
           <div className="text-xs font-bold uppercase tracking-wide">Status tiket</div>
           <div className="text-2xl font-extrabold">{result.label}</div>
           {result.participant && <div className="text-lg font-bold">{result.participant}</div>}
+          {result.detail && <div className="text-sm font-semibold">{result.detail}</div>}
           <p className="text-sm">{result.reason}</p>
           <div className="flex flex-wrap gap-2 pt-1">
-            {result.state === "REGISTERED" && (
+            {result.state === "REGISTERED" && !result.nextHref && (
               <button disabled={busy} onClick={() => void call(tokenRef.current, "checkin")} className="btn btn-primary">{busy ? "Memproses..." : "Check-in sekarang"}</button>
+            )}
+            {result.nextHref && (
+              <a href={result.nextHref} className="btn btn-primary">{result.nextLabel ?? "Lanjut"}</a>
             )}
             {result.otherEventId && (
               <a href={`/staff/kegiatan/${result.otherEventId}`} className="btn btn-primary">Buka pemindai kegiatan itu</a>
