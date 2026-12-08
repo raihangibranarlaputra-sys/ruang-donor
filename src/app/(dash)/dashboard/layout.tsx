@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/auth";
 const ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: "home", exact: true },
   { href: "/dashboard/tiket", label: "Tiket & Screening", icon: "qr" },
+  { href: "/dashboard/mandiri", label: "Donor Mandiri", icon: "calendar" },
   { href: "/dashboard/riwayat", label: "Riwayat Donor", icon: "drop" },
   { href: "/dashboard/pencapaian", label: "Pencapaian", icon: "award" },
   { href: "/dashboard/permintaan", label: "Permintaan Saya", icon: "list" },
