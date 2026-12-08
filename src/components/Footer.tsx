@@ -4,7 +4,6 @@ import { MiniDrop } from "./illustrations";
 
 const MENU = [
   { href: "/", label: "Beranda" },
-  { href: "/cari-donor", label: "Cari Donor" },
   { href: "/permintaan-darah", label: "Permintaan Darah" },
   { href: "/kegiatan", label: "Kegiatan" },
 ];
