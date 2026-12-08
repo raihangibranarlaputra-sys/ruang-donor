@@ -1,7 +1,10 @@
 import SideNav, { type NavItem } from "@/components/SideNav";
 import { requireStaff } from "@/lib/auth";
 
-const ITEMS: NavItem[] = [{ href: "/staff", label: "Kegiatan Saya", icon: "scan" }];
+const ITEMS: NavItem[] = [
+  { href: "/staff", label: "Kegiatan Saya", icon: "scan", exact: true },
+  { href: "/staff/mandiri", label: "Donor Mandiri", icon: "qr" },
+];
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaff(); // hanya peran STAFF
