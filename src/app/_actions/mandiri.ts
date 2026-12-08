@@ -3,15 +3,21 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { requireMedic, requireRole } from "@/lib/auth";
+import { requireMedic, requireRole, requireStaff } from "@/lib/auth";
 import { auditData } from "@/lib/audit";
 import { go, str } from "@/lib/form";
-import { MAX_AHEAD_DAYS, MIN_INTERVAL_DAYS, addDays, nextEligibleDay, parseDay, todayWib } from "@/lib/self-donation";
+import { MAX_AHEAD_DAYS, MIN_INTERVAL_DAYS, addDays, checkinState, fmtDay, newMandiriToken, nextEligibleDay, parseDay, todayWib } from "@/lib/self-donation";
 
 const BACK = "/dashboard/mandiri";
-const fmt = (d: Date) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d);
+const isUniqueViolation = (e: unknown) => typeof e === "object" && e !== null && "code" in e && (e as { code: string }).code === "P2002";
 
-/** Pendonor membuat jadwal donor mandiri: pilih fasilitas dan tanggal. */
+function refresh() {
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/staff", "layout");
+  revalidatePath("/medis", "layout");
+}
+
+/** Pendonor membuat jadwal donor mandiri: pilih fasilitas dan tanggal. QR dibuat otomatis. */
 export async function bookSelfDonation(fd: FormData) {
   const user = await requireRole("USER", "ADMIN");
   const hospitalId = z.string().uuid().safeParse(str(fd, "hospitalId"));
@@ -26,23 +32,22 @@ export async function bookSelfDonation(fd: FormData) {
   const profile = await prisma.donorProfile.findUnique({ where: { userId: user.id }, select: { lastDonationDate: true } });
   if (!profile) go("/dashboard/profil", "error", "Lengkapi profil pendonor dulu sebelum membuat jadwal.");
   const next = nextEligibleDay(profile!.lastDonationDate);
-  if (next && day! < next) go(BACK, "error", `Donor terakhirmu belum ${MIN_INTERVAL_DAYS} hari. Paling cepat boleh donor lagi ${fmt(next)}.`);
+  if (next && day! < next) go(BACK, "error", `Donor terakhirmu belum ${MIN_INTERVAL_DAYS} hari. Paling cepat boleh donor lagi ${fmtDay(next)}.`);
 
   const hospital = await prisma.hospital.findUnique({ where: { id: hospitalId.data! }, select: { id: true, name: true } });
   if (!hospital) go(BACK, "error", "Lokasi donor tidak ditemukan.");
 
   // satu jadwal aktif per orang (jadwal yang tanggalnya sudah lewat tidak dihitung)
-  const active = await prisma.selfDonation.count({ where: { userId: user.id, status: "SCHEDULED", plannedFor: { gte: today } } });
+  const active = await prisma.selfDonation.count({ where: { userId: user.id, status: { in: ["SCHEDULED", "CHECKED_IN"] }, plannedFor: { gte: today } } });
   if (active > 0) go(BACK, "error", "Kamu masih punya jadwal aktif. Batalkan dulu kalau mau mengganti.");
 
-  const created = await prisma.selfDonation.create({ data: { userId: user.id, hospitalId: hospital!.id, plannedFor: day! } });
+  const created = await prisma.selfDonation.create({ data: { userId: user.id, hospitalId: hospital!.id, plannedFor: day!, qrToken: newMandiriToken() } });
   await prisma.auditLog.create({ data: auditData(user.id, "SELF_DONATION_BOOKED", "self_donations", created.id, { hospitalId: hospital!.id }) });
-  revalidatePath("/dashboard", "layout");
-  revalidatePath("/medis", "layout");
-  go(BACK, "ok", `Jadwal dibuat: ${hospital!.name}, ${fmt(day!)}. Datang dan temui petugas medis di sana.`);
+  refresh();
+  go(BACK, "ok", `Jadwal dibuat: ${hospital!.name}, ${fmtDay(day!)}. Tunjukkan QR di bawah ke petugas saat datang.`);
 }
 
-/** Pendonor membatalkan jadwalnya sendiri (hanya yang masih terjadwal). */
+/** Pendonor membatalkan jadwalnya sendiri (hanya yang belum didaftarkan Staff). */
 export async function cancelSelfDonation(fd: FormData) {
   const user = await requireRole("USER", "ADMIN");
   const id = z.string().uuid().safeParse(str(fd, "id"));
@@ -53,14 +58,68 @@ export async function cancelSelfDonation(fd: FormData) {
   });
   if (res.count === 0) go(BACK, "error", "Jadwal tidak ditemukan atau sudah tidak bisa dibatalkan.");
   await prisma.auditLog.create({ data: auditData(user.id, "SELF_DONATION_CANCELLED", "self_donations", id.data!) });
-  revalidatePath("/dashboard", "layout");
-  revalidatePath("/medis", "layout");
+  refresh();
   go(BACK, "ok", "Jadwal dibatalkan.");
 }
 
 /**
- * Donor mandiri SELESAI: hanya petugas medis. Membuat baris donasi (riwayat, leaderboard, badge ikut terbarui),
- * sama seperti completeDonation untuk kegiatan, tetapi tanpa kegiatan/pendaftaran/tiket.
+ * Staff mendaftarkan pendonor yang QR-nya sudah dipindai: konfirmasi pertanyaan awal, lalu nomor antrian dibuat
+ * (urut per lokasi per hari). Jawaban pertanyaan TIDAK disimpan; yang tersimpan hanya siapa yang mendaftarkan dan kapan.
+ */
+export async function registerSelfDonation(fd: FormData) {
+  const staff = await requireStaff();
+  const id = z.string().uuid().safeParse(str(fd, "id"));
+  if (!id.success) go("/staff/mandiri", "error", "Jadwal tidak ditemukan.");
+  const back = `/staff/mandiri/daftar/${id.data}`;
+
+  const confirmed = ["ate", "slept", "healthy", "identity"].every((k) => fd.get(k) === "on");
+  if (!confirmed) go(back, "error", "Semua pertanyaan harus dijawab \"ya\". Kalau ada yang tidak, sarankan pendonor menunda donor.");
+
+  const sd = await prisma.selfDonation.findUnique({
+    where: { id: id.data! },
+    select: { id: true, userId: true, hospitalId: true, status: true, plannedFor: true, queueNumber: true, hospital: { select: { name: true } }, user: { select: { donorProfile: { select: { lastDonationDate: true } } } } },
+  });
+  if (!sd) go("/staff/mandiri", "error", "Jadwal tidak ditemukan.");
+  const { state, reason } = checkinState(sd!, sd!.user.donorProfile?.lastDonationDate ?? null);
+  if (state === "CHECKED_IN") go(`/staff/mandiri/struk/${sd!.id}`, "ok", reason);
+  if (state !== "REGISTERED") go("/staff/mandiri", "error", reason);
+
+  const now = new Date();
+  const queueDay = parseDay(todayWib(now))!;
+  let queueNumber = 0;
+  for (let attempt = 0; attempt < 4 && queueNumber === 0; attempt++) {
+    try {
+      queueNumber = await prisma.$transaction(async (tx) => {
+        // klaim jadwal lebih dulu: dua Staff mendaftarkan bersamaan, hanya satu yang berhasil
+        const claim = await tx.selfDonation.updateMany({
+          where: { id: sd!.id, status: "SCHEDULED" },
+          data: { status: "CHECKED_IN", checkedInAt: now, checkedInById: staff.id },
+        });
+        if (claim.count === 0) return -1;
+        const last = await tx.selfDonation.aggregate({ where: { hospitalId: sd!.hospitalId, queueDate: queueDay }, _max: { queueNumber: true } });
+        const n = (last._max.queueNumber ?? 0) + 1;
+        await tx.selfDonation.update({ where: { id: sd!.id }, data: { queueDate: queueDay, queueNumber: n } });
+        await tx.notification.create({
+          data: { userId: sd!.userId, type: "DONATION", title: "Pendaftaran donor selesai", body: `Nomor antrianmu ${n} di ${sd!.hospital.name}. Bawa struk ke ruang pemeriksaan dan tunggu nomormu dipanggil.`, link: "/dashboard/mandiri" },
+        });
+        await tx.auditLog.create({ data: auditData(staff.id, "SELF_DONATION_CHECKIN", "self_donations", sd!.id, { queueNumber: n }) });
+        return n;
+      });
+    } catch (e) {
+      // dua pendaftaran di lokasi yang sama mendapat nomor sama: ulangi, nomor dihitung lagi
+      if (isUniqueViolation(e)) continue;
+      throw e;
+    }
+  }
+  if (queueNumber === -1) go(`/staff/mandiri/struk/${sd!.id}`, "ok", "Pendonor ini baru saja didaftarkan oleh petugas lain.");
+  if (queueNumber === 0) go(back, "error", "Gagal membuat nomor antrian. Coba lagi.");
+  refresh();
+  go(`/staff/mandiri/struk/${sd!.id}`, "ok", `Pendaftaran berhasil. Nomor antrian ${queueNumber}.`);
+}
+
+/**
+ * Donor mandiri SELESAI: hanya petugas medis, setelah pendonor didaftarkan Staff dan diperiksa.
+ * Membuat baris donasi (riwayat, leaderboard, badge ikut terbarui), tanpa kegiatan/pendaftaran/tiket.
  */
 export async function completeSelfDonation(fd: FormData) {
   const medic = await requireMedic();
@@ -73,17 +132,21 @@ export async function completeSelfDonation(fd: FormData) {
     select: { id: true, userId: true, hospitalId: true, status: true, hospital: { select: { name: true } }, user: { select: { donorProfile: { select: { id: true, lastDonationDate: true } } } } },
   });
   if (!sd) go(MEDIS, "error", "Jadwal tidak ditemukan.");
-  if (sd!.status !== "SCHEDULED") go(MEDIS, "error", "Jadwal ini sudah selesai atau dibatalkan.");
+  if (sd!.status === "SCHEDULED") go(MEDIS, "error", "Pendonor ini belum didaftarkan Staff (belum punya nomor antrian).");
+  if (sd!.status !== "CHECKED_IN") go(MEDIS, "error", "Jadwal ini sudah selesai, ditunda, atau dibatalkan.");
   const profile = sd!.user.donorProfile;
   if (!profile) go(MEDIS, "error", "Profil pendonor tidak ditemukan.");
 
   const now = new Date();
   const next = nextEligibleDay(profile!.lastDonationDate);
-  if (next && parseDay(todayWib(now))! < next) go(MEDIS, "error", `Donor terakhir pendonor belum ${MIN_INTERVAL_DAYS} hari (paling cepat ${fmt(next)}).`);
+  if (next && parseDay(todayWib(now))! < next) go(MEDIS, "error", `Donor terakhir pendonor belum ${MIN_INTERVAL_DAYS} hari (paling cepat ${fmtDay(next)}).`);
 
   const done = await prisma.$transaction(async (tx) => {
     // klaim jadwal lebih dulu: dua petugas menekan tombol bersamaan, hanya satu yang berhasil
-    const claim = await tx.selfDonation.updateMany({ where: { id: sd!.id, status: "SCHEDULED" }, data: { status: "COMPLETED" } });
+    const claim = await tx.selfDonation.updateMany({
+      where: { id: sd!.id, status: "CHECKED_IN" },
+      data: { status: "COMPLETED", examinedAt: now, examinedById: medic.id },
+    });
     if (claim.count === 0) return false;
     const donation = await tx.donation.create({
       data: { donorId: profile!.id, hospitalId: sd!.hospitalId, verifiedById: medic.id, donatedAt: now, units: 1, status: "COMPLETED" },
@@ -96,9 +159,30 @@ export async function completeSelfDonation(fd: FormData) {
     await tx.auditLog.create({ data: auditData(medic.id, "SELF_DONATION_COMPLETED", "donations", donation.id, { selfDonationId: sd!.id }) });
     return true;
   });
-  if (!done) go(MEDIS, "error", "Jadwal ini sudah selesai atau dibatalkan.");
-  revalidatePath("/medis", "layout");
-  revalidatePath("/dashboard", "layout");
+  if (!done) go(MEDIS, "error", "Jadwal ini sudah selesai, ditunda, atau dibatalkan.");
+  refresh();
   revalidatePath("/", "layout");
   go(MEDIS, "ok", "Donor dinyatakan selesai. Riwayat, leaderboard, dan badge pendonor sudah diperbarui.");
+}
+
+/** Petugas medis menunda donor: pemeriksaan menyatakan pendonor belum layak hari ini. Tidak menambah donasi. */
+export async function deferSelfDonation(fd: FormData) {
+  const medic = await requireMedic();
+  const MEDIS = "/medis/mandiri";
+  const id = z.string().uuid().safeParse(str(fd, "id"));
+  if (!id.success) go(MEDIS, "error", "Jadwal tidak ditemukan.");
+
+  const sd = await prisma.selfDonation.findUnique({ where: { id: id.data! }, select: { id: true, userId: true, hospital: { select: { name: true } } } });
+  if (!sd) go(MEDIS, "error", "Jadwal tidak ditemukan.");
+  const claim = await prisma.selfDonation.updateMany({
+    where: { id: sd!.id, status: "CHECKED_IN" },
+    data: { status: "DEFERRED", examinedAt: new Date(), examinedById: medic.id },
+  });
+  if (claim.count === 0) go(MEDIS, "error", "Jadwal ini sudah selesai, ditunda, atau dibatalkan.");
+  await prisma.notification.create({
+    data: { userId: sd!.userId, type: "DONATION", title: "Donor ditunda", body: `Hari ini kamu belum bisa donor di ${sd!.hospital.name}. Tanyakan alasannya ke petugas, lalu buat jadwal lagi saat sudah siap.`, link: "/dashboard/mandiri" },
+  });
+  await prisma.auditLog.create({ data: auditData(medic.id, "SELF_DONATION_DEFERRED", "self_donations", sd!.id) });
+  refresh();
+  go(MEDIS, "ok", "Donor ditunda. Pendonor diberi tahu lewat notifikasi.");
 }
