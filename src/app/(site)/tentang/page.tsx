@@ -38,7 +38,7 @@ export default function TentangPage() {
       <section id="privasi">
         <h2 className="text-xl font-extrabold">Kebijakan Privasi</h2>
         <p className="mt-2 text-sm text-muted">
-            Data pendonor tidak ditampilkan kepada pengunjung umum. Pengguna yang sudah masuk hanya dapat melihat nama dan kecamatan pendonor di leaderboard. Data akun, termasuk nomor HP, dikelola oleh Admin, dan Developer melihatnya saat memproses reset password. Jawaban screening disimpan terenkripsi dan hanya dapat dibuka oleh Petugas Medis yang ditugaskan. Lokasi pendonor disimpan sebagai titik perkiraan kecamatan, bukan alamat rumah. Teks ini adalah draf — sesuaikan dengan ketentuan hukum yang berlaku (UU PDP) sebelum peluncuran.
+            Data pendonor tidak ditampilkan kepada pengunjung umum. Pengguna yang sudah masuk hanya dapat melihat nama dan kecamatan pendonor di leaderboard. Data akun, termasuk nomor HP, dikelola oleh Admin, dan Developer melihatnya saat memproses reset password. Jika kamu menawarkan bantuan pada permintaan darah, Admin dapat melihat nama, golongan darah, dan nomor HP-mu untuk menghubungkanmu dengan pemohon. Jawaban screening disimpan terenkripsi dan hanya dapat dibuka oleh Petugas Medis yang ditugaskan. Lokasi pendonor disimpan sebagai titik perkiraan kecamatan, bukan alamat rumah. Teks ini adalah draf — sesuaikan dengan ketentuan hukum yang berlaku (UU PDP) sebelum peluncuran.
         </p>
       </section>
     </div>

@@ -1,18 +1,26 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 import { setRequestStatus } from "@/app/actions";
 import { BloodBadge, Flash, StatusBadge } from "@/components/ui";
-import { STATUS_LABEL, URGENCY_LABEL } from "@/lib/blood";
+import { BLOOD_LABEL, STATUS_LABEL, URGENCY_LABEL } from "@/lib/blood";
 import { fmtDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Kelola Permintaan" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminPermintaan({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  await requireAdmin(); // halaman ini menampilkan nomor HP penawar
   const { ok, error } = await searchParams;
   const rows = await prisma.bloodRequest.findMany({
     orderBy: { createdAt: "desc" }, take: 100,
-    include: { hospital: { select: { name: true } }, requester: { select: { name: true } }, _count: { select: { responses: true } } },
+    include: {
+      hospital: { select: { name: true } }, requester: { select: { name: true } },
+      responses: {
+        orderBy: { createdAt: "asc" },
+        select: { id: true, donor: { select: { name: true, phone: true, donorProfile: { select: { bloodType: true } } } } },
+      },
+    },
   });
 
   return (
@@ -31,7 +39,22 @@ export default async function AdminPermintaan({ searchParams }: { searchParams: 
                 <td className="px-4 py-3"><BloodBadge type={r.bloodType} /></td>
                 <td className="px-4 py-3">
                   <div className="font-bold">{r.hospital.name}</div>
-                  <div className="text-xs text-muted">{r.patientName} • {URGENCY_LABEL[r.urgency]} • {fmtDate(r.createdAt)} • {r._count.responses} penawaran</div>
+                  <div className="text-xs text-muted">{r.patientName} • {URGENCY_LABEL[r.urgency]} • {fmtDate(r.createdAt)}</div>
+                  {r.responses.length === 0 ? (
+                    <div className="mt-1 text-xs text-muted">Belum ada penawaran</div>
+                  ) : (
+                    <details className="mt-1 text-xs">
+                      <summary className="cursor-pointer font-semibold text-brand-700 hover:underline">{r.responses.length} penawaran bantuan</summary>
+                      <ul className="mt-1 space-y-1">
+                        {r.responses.map(({ id, donor }) => (
+                          <li key={id}>
+                            <span className="font-semibold">{donor.name}</span>
+                            {donor.donorProfile && ` (${BLOOD_LABEL[donor.donorProfile.bloodType]})`} • {donor.phone ?? "nomor HP belum diisi"}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
                 </td>
                 <td className="px-4 py-3"><div>{r.requester.name}</div><div className="text-xs text-muted">{r.contactPhone}</div></td>
                 <td className="px-4 py-3">{r.unitsFilled}/{r.unitsNeeded}</td>
