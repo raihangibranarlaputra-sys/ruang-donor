@@ -27,7 +27,11 @@ export default function TentangPage() {
       </section>
       <section id="kontak">
         <h2 className="text-xl font-extrabold">Kontak</h2>
-        <p className="mt-2 text-sm text-muted">Isi dengan email/nomor resmi tim Ruang Donor sebelum peluncuran.</p>
+        <p className="mt-2 text-sm text-muted">Punya pertanyaan, saran, atau ingin bekerja sama? Hubungi tim Ruang Donor lewat email:</p>
+        <a href="mailto:RuangDonor@ac.id" className="mt-3 inline-flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-sm font-semibold text-brand-700 transition hover:bg-brand-100">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden><path d="M3 6h18v12H3zM3 7l9 6 9-6" /></svg>
+          RuangDonor@ac.id
+        </a>
       </section>
       <section id="privasi">
         <h2 className="text-xl font-extrabold">Kebijakan Privasi</h2>
