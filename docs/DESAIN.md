@@ -4,5 +4,5 @@
 - Font: Plus Jakarta Sans (dimuat di `src/app/layout.tsx`).
 - Bentuk: kartu `rounded-2xl` + bayangan lembut (`.card`), tombol bulat penuh (`.btn`), isian `rounded-xl` (`.input`).
 - Kelas bantu: `.card-hover` (naik halus saat disentuh), `.container-page`, `.section-title`, `.eyebrow`, `.btn-lg`, `.btn-white`, animasi `.anim-float/.anim-beat/.anim-rise` (otomatis mati bila perangkat memilih "kurangi gerakan").
-- Komponen beranda: `src/components/home/` (Hero, QuickAccess, SearchSection, StatsSection, NextEvent, WhyDonate, CtaBanner). Ilustrasi: `src/components/illustrations.tsx`.
+- Komponen beranda: `src/components/home/` (Hero, QuickAccess, StatsSection, NextEvent, WhyDonate, CtaBanner). Ilustrasi: `src/components/illustrations.tsx`.
 - Statistik beranda dibaca langsung dari database (pendonor, donasi selesai, kegiatan, permintaan darah terpenuhi), tanpa angka tetap.

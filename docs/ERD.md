@@ -173,7 +173,6 @@ Panel Developer membaca view ini saja. Role database `bloodconnect_dev_stats` (l
 | Bagian UI (gambar referensi) | Sumber data |
 |---|---|
 | Statistik beranda: Pendonor Terdaftar / Donasi Terkumpul / Kegiatan Donor | `COUNT` dari `donor_profiles`, `donations` (COMPLETED), `donation_events` |
-| Cari Pendonor (filter golongan darah, lokasi, jarak, "Terverifikasi", "Siap dihubungi") | `donor_profiles` + `users` (jarak dihitung Haversine dari latitude/longitude) |
 | Informasi Kegiatan / Kegiatan Mendatang / Daftar Sekarang | `donation_events`, `event_registrations` |
 | Buat Permintaan Darah / Permintaan Terbaru (Pending, Disetujui, Terpenuhi) | `blood_requests`, `hospitals`, `blood_request_responses` |
 | Dashboard pendonor (Total Donor, Riwayat Donor Terakhir, Status, Tips) | `donations`, `donor_profiles`, `health_tips`, `notifications` |

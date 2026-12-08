@@ -12,7 +12,7 @@ database/least_privilege.sql                 role DB terbatas untuk panel Develo
 docs/MENJALANKAN-SERVER.md                   laptop sebagai server, IP LAN, reset password, batas privasi
 docs/ERD.md                                  ERD (Mermaid) + pemetaan UI → tabel
 src/lib/prisma.ts, src/lib/auth.ts           koneksi DB & autentikasi
-src/app/api/auth/*, src/app/api/donors       contoh Route Handler
+src/app/api/auth/*                           contoh Route Handler
 .env.example                                 contoh DATABASE_URL
 ```
 
@@ -117,7 +117,6 @@ Prisma membuat folder migration baru; commit ke Git. Di server production gunaka
 ## 8. Contoh pemakaian data (bukan data statis)
 
 - Beranda (statistik): `await Promise.all([prisma.donorProfile.count(), prisma.donation.count({ where: { status: "COMPLETED" } }), prisma.donationEvent.count({ where: { status: { in: ["PUBLISHED","ONGOING"] } } })])`
-- Cari Donor: `GET /api/donors?bloodType=O_POS&lat=-5.39&lng=105.26&maxKm=10` (sudah disediakan).
 - Kegiatan mendatang: `prisma.donationEvent.findMany({ where: { status: "PUBLISHED", startsAt: { gte: new Date() } }, orderBy: { startsAt: "asc" }, take: 3 })`
 - Permintaan terbaru: `prisma.bloodRequest.findMany({ include: { hospital: true }, orderBy: { createdAt: "desc" }, take: 5 })`
 - Dashboard admin, golongan darah: `prisma.donorProfile.groupBy({ by: ["bloodType"], _count: true })`

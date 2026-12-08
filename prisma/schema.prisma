@@ -150,7 +150,7 @@ model User {
   @@map("users")
 }
 
-/// Profil pendonor (1 user = maks. 1 profil pendonor). Dipakai halaman "Cari Donor".
+/// Profil pendonor (1 user = maks. 1 profil pendonor).
 model DonorProfile {
   id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId           String    @unique @map("user_id") @db.Uuid
