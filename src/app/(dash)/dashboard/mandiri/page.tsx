@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import QRCode from "qrcode";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { Flash } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { bookSelfDonation, cancelSelfDonation } from "@/app/_actions/mandiri";
-import { MAX_AHEAD_DAYS, MIN_INTERVAL_DAYS, addDays, dayString, nextEligibleDay, parseDay, todayWib } from "@/lib/self-donation";
+import { MAX_AHEAD_DAYS, MIN_INTERVAL_DAYS, addDays, dayString, mandiriQrPayload, nextEligibleDay, parseDay, todayWib } from "@/lib/self-donation";
 
 export const metadata: Metadata = { title: "Donor Mandiri" };
 export const dynamic = "force-dynamic";
 
-const LABEL = { SCHEDULED: "Terjadwal", COMPLETED: "Selesai", CANCELLED: "Dibatalkan" } as const;
+const LABEL = { SCHEDULED: "Terjadwal", CHECKED_IN: "Sudah didaftarkan", COMPLETED: "Selesai", DEFERRED: "Ditunda", CANCELLED: "Dibatalkan" } as const;
 
 export default async function MandiriPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const user = await requireRole("USER", "ADMIN");
@@ -20,7 +21,7 @@ export default async function MandiriPage({ searchParams }: { searchParams: Prom
     prisma.hospital.findMany({ orderBy: [{ city: "asc" }, { name: "asc" }], select: { id: true, name: true, city: true } }),
     prisma.selfDonation.findMany({
       where: { userId: user.id }, orderBy: { plannedFor: "desc" }, take: 20,
-      select: { id: true, plannedFor: true, status: true, hospital: { select: { name: true } } },
+      select: { id: true, plannedFor: true, status: true, qrToken: true, queueNumber: true, hospital: { select: { name: true } } },
     }),
   ]);
 
@@ -29,21 +30,42 @@ export default async function MandiriPage({ searchParams }: { searchParams: Prom
   const earliest = next && next > today ? next : today;
   const latest = addDays(today, MAX_AHEAD_DAYS);
 
+  // jadwal aktif: belum selesai dan tanggalnya belum lewat
+  const active = mine.find((r) => (r.status === "SCHEDULED" || r.status === "CHECKED_IN") && r.plannedFor >= today);
+  const qr = active ? await QRCode.toString(mandiriQrPayload(active.qrToken), { type: "svg", margin: 1, width: 240, errorCorrectionLevel: "M" }) : null;
+
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="mb-1 text-2xl font-extrabold">Donor Mandiri</h1>
       <p className="mb-4 text-sm text-muted">
-        Mau donor tanpa menunggu ada kegiatan atau permintaan darah? Pilih lokasi dan tanggal, lalu datang ke sana dan temui petugas medis.
-        Petugas akan memeriksa kesehatanmu dulu; kamu baru tercatat donor setelah petugas menyatakan selesai.
+        Mau donor tanpa menunggu ada kegiatan atau permintaan darah? Pilih lokasi dan tanggal, lalu datang dan tunjukkan QR ke petugas.
+        Kamu baru tercatat donor setelah petugas medis menyatakan selesai.
       </p>
       <Flash ok={ok} error={error} />
 
-      {!profile ? (
+      {active && qr && (
+        <section className="card mb-6 space-y-3 p-6">
+          <h2 className="text-lg font-extrabold">Jadwal aktifmu</h2>
+          <p className="text-sm">{active.hospital.name} • {fmtDate(active.plannedFor)}</p>
+          {active.status === "SCHEDULED" ? (
+            <p className="text-sm text-muted">Tunjukkan QR ini ke petugas di lokasi pada tanggal jadwalmu. QR hanya berlaku pada tanggal itu.</p>
+          ) : (
+            <p className="rounded-xl bg-sky-50 px-4 py-3 text-sm font-semibold text-sky-900">
+              Kamu sudah didaftarkan. Nomor antrianmu: {active.queueNumber}. Bawa struk ke ruang pemeriksaan dan tunggu nomormu dipanggil.
+            </p>
+          )}
+          <div className="inline-block rounded-xl bg-white p-2 ring-1 ring-brand-100" dangerouslySetInnerHTML={{ __html: qr }} role="img" aria-label="Kode QR donor mandiri" />
+        </section>
+      )}
+
+      {!active && !profile && (
         <div className="card p-6 text-sm">
           Lengkapi profil pendonor dulu (golongan darah dan kota) sebelum membuat jadwal.{" "}
           <Link href="/dashboard/profil" className="font-semibold text-brand-600 hover:underline">Buka Profil</Link>
         </div>
-      ) : (
+      )}
+
+      {!active && profile && (
         <form action={bookSelfDonation} className="card mb-6 space-y-4 p-6">
           <div>
             <label className="label" htmlFor="hospitalId">Lokasi donor</label>
@@ -64,7 +86,7 @@ export default async function MandiriPage({ searchParams }: { searchParams: Prom
         </form>
       )}
 
-      <h2 className="mb-3 text-lg font-extrabold">Jadwalku</h2>
+      <h2 className="mb-3 text-lg font-extrabold">Riwayat jadwalku</h2>
       <div className="card overflow-x-auto">
         <table className="w-full min-w-[480px] text-left text-sm">
           <thead className="bg-brand-50 text-xs uppercase text-muted">
@@ -76,7 +98,10 @@ export default async function MandiriPage({ searchParams }: { searchParams: Prom
               <tr key={r.id}>
                 <td className="px-4 py-3 font-semibold">{fmtDate(r.plannedFor)}</td>
                 <td className="px-4 py-3">{r.hospital.name}</td>
-                <td className="px-4 py-3">{r.status === "SCHEDULED" && r.plannedFor < today ? "Terlewat" : LABEL[r.status]}</td>
+                <td className="px-4 py-3">
+                  {(r.status === "SCHEDULED" || r.status === "CHECKED_IN") && r.plannedFor < today ? "Terlewat" : LABEL[r.status]}
+                  {r.status === "CHECKED_IN" && r.queueNumber ? ` (antrian ${r.queueNumber})` : ""}
+                </td>
                 <td className="px-4 py-3 text-right">
                   {r.status === "SCHEDULED" && (
                     <form action={cancelSelfDonation}>
