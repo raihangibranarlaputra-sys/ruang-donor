@@ -20,7 +20,7 @@ const BLOOD = z.enum(["A_POS", "A_NEG", "B_POS", "B_NEG", "AB_POS", "AB_NEG", "O
 // ───────────────────────── Permintaan darah ─────────────────────────
 const requestSchema = z.object({
   hospitalId: z.string().uuid("Pilih rumah sakit"),
-  patientName: z.string().min(2, "Nama pasien wajib diisi").max(120),
+  patientName: z.string().min(2, "Nama pasien wajib diisi").regex(/^[A-Za-z\u00C0-\u024F .'-]+$/, "Nama pasien hanya boleh berisi huruf.").max(120),
   bloodType: BLOOD,
   unitsNeeded: z.coerce.number().int().min(1, "Minimal 1 kantong").max(20, "Maksimal 20 kantong"),
   urgency: z.enum(["NORMAL", "URGENT", "CRITICAL"]),
