@@ -169,13 +169,18 @@ async function main() {
   }
 
   // ── Tips kesehatan & notifikasi ──
-  if ((await prisma.healthTip.count()) === 0) {
-    await prisma.healthTip.create({
-      data: {
-        title: "Tips Menjaga Kesehatan",
-        body: "Istirahat cukup, konsumsi makanan bergizi, dan perbanyak minum air putih sebelum dan sesudah donor.",
-      },
-    });
+  const tips = [
+    { title: "Tips Menjaga Kesehatan", body: "Istirahat cukup, konsumsi makanan bergizi, dan perbanyak minum air putih sebelum dan sesudah donor." },
+    { title: "Tidur Cukup Sebelum Donor", body: "Usahakan tidur yang cukup pada malam sebelum donor supaya badan segar." },
+    { title: "Penuhi Zat Besi", body: "Konsumsi makanan kaya zat besi seperti daging tanpa lemak, bayam, dan kacang-kacangan." },
+    { title: "Istirahat Setelah Donor", body: "Duduk dan beristirahat sekitar 10–15 menit setelah donor, sambil minum dan makan camilan." },
+    { title: "Hindari Aktivitas Berat", body: "Jangan mengangkat beban berat atau berolahraga berat selama 24 jam setelah donor." },
+  ];
+  // Hanya menambah judul yang belum ada, jadi aman dijalankan ulang di database lama.
+  for (const tip of tips) {
+    if (!(await prisma.healthTip.findFirst({ where: { title: tip.title } }))) {
+      await prisma.healthTip.create({ data: tip });
+    }
   }
   if ((await prisma.notification.count({ where: { userId: raihan.id } })) === 0) {
     await prisma.notification.create({
