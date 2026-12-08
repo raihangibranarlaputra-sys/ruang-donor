@@ -85,18 +85,24 @@ export async function registerForEvent(fd: FormData) {
   // Sudah terdaftar (atau sudah hadir/selesai donor)? Jangan didaftarkan ulang: status ATTENDED tidak boleh turun jadi REGISTERED.
   const existing = await prisma.eventRegistration.findUnique({ where: { eventId_userId: { eventId, userId: user.id } }, select: { status: true } });
   if (existing && existing.status !== "CANCELLED") go("/kegiatan", "ok", "Kamu sudah terdaftar di kegiatan ini.");
-  const event = await prisma.donationEvent.findUnique({
-    where: { id: eventId },
-    include: { _count: { select: { registrations: { where: { status: { not: "CANCELLED" } } } } } },
+  // Baris kegiatan dikunci selama cek kuota dan simpan pendaftaran: dua pendaftar bersamaan tidak bisa sama-sama lolos saat sisa kuota tinggal satu.
+  const outcome = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM donation_events WHERE id = ${eventId}::uuid FOR UPDATE`;
+    const event = await tx.donationEvent.findUnique({
+      where: { id: eventId },
+      include: { _count: { select: { registrations: { where: { status: { not: "CANCELLED" } } } } } },
+    });
+    if (!event || event.status !== "PUBLISHED" || event.endsAt < new Date()) return "unavailable" as const;
+    if (event.quota && event._count.registrations >= event.quota) return "full" as const;
+    await tx.eventRegistration.upsert({
+      where: { eventId_userId: { eventId, userId: user.id } },
+      update: { status: "REGISTERED" },
+      create: { eventId, userId: user.id },
+    });
+    return "ok" as const;
   });
-  if (!event || event.status !== "PUBLISHED" || event.endsAt < new Date()) go("/kegiatan", "error", "Kegiatan tidak tersedia.");
-  if (event!.quota && event!._count.registrations >= event!.quota) go("/kegiatan", "error", "Kuota kegiatan sudah penuh.");
-
-  await prisma.eventRegistration.upsert({
-    where: { eventId_userId: { eventId, userId: user.id } },
-    update: { status: "REGISTERED" },
-    create: { eventId, userId: user.id },
-  });
+  if (outcome === "unavailable") go("/kegiatan", "error", "Kegiatan tidak tersedia.");
+  if (outcome === "full") go("/kegiatan", "error", "Kuota kegiatan sudah penuh.");
   revalidatePath("/kegiatan");
   go("/kegiatan", "ok", "Kamu berhasil terdaftar. Sampai jumpa di lokasi!");
 }
