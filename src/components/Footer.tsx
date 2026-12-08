@@ -42,7 +42,7 @@ export default function Footer() {
       </div>
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col gap-1 py-5 text-xs text-white/60 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} BloodConnect. Semua hak dilindungi.</p>
+          <p>© {new Date().getFullYear()} Ruang Donor. Semua hak dilindungi.</p>
           <p>Donor Darah, Selamatkan Nyawa.</p>
         </div>
       </div>

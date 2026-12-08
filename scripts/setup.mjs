@@ -27,7 +27,7 @@ function run(cmd, args, env = {}) {
   return r.status === 0;
 }
 
-say("\n=== Penyiapan BloodConnect (sekali saja) ===\n");
+say("\n=== Penyiapan Ruang Donor (sekali saja) ===\n");
 
 if (Number(process.versions.node.split(".")[0]) < 20) fail(`Node.js kamu ${process.version}. Butuh versi 20 atau lebih baru (nodejs.org).`);
 

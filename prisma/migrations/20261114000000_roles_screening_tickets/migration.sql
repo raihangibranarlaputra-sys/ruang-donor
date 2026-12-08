@@ -1,5 +1,5 @@
 -- ============================================================================
--- BloodConnect - migration 2: role baru, login nomor HP, reset password oleh Developer,
+-- Ruang Donor - migration 2: role baru, login nomor HP, reset password oleh Developer,
 -- screening terenkripsi, tiket QR, penugasan petugas, log error.
 --
 -- AMAN untuk data lama: hanya MENAMBAH enum/kolom/tabel. Tidak ada DROP / DELETE.

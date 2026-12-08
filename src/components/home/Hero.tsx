@@ -20,7 +20,7 @@ export default function Hero() {
             <span className="mt-1 block text-brand-600">Bisa Menyelamatkan Nyawa</span>
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg lg:mx-0">
-            BloodConnect mempertemukan pendonor darah dengan orang yang sedang membutuhkan. Temukan pendonor di sekitarmu atau daftarkan dirimu untuk membantu sesama.
+            Ruang Donor mempertemukan pendonor darah dengan orang yang sedang membutuhkan. Temukan pendonor di sekitarmu atau daftarkan dirimu untuk membantu sesama.
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
             <Link href="/cari-donor" className="btn btn-primary btn-lg">

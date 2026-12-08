@@ -1,4 +1,4 @@
-// BloodConnect - Prisma schema (PostgreSQL)
+// Ruang Donor - Prisma schema (PostgreSQL)
 // Semua primary key memakai UUID yang dibuat oleh PostgreSQL (gen_random_uuid()),
 // sehingga INSERT manual dari pgAdmin 4 juga otomatis mendapat UUID.
 

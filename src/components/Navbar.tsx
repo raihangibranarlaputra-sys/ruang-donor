@@ -42,7 +42,7 @@ export default function Navbar({ user, unread }: { user: U; unread: number }) {
   return (
     <header className={`sticky top-0 z-40 border-b bg-white/90 backdrop-blur-md transition-shadow duration-300 ${scrolled ? "border-brand-100 shadow-[0_6px_24px_-12px_rgba(23,35,60,0.18)]" : "border-transparent"}`}>
       <nav className="container-page flex h-[68px] items-center justify-between gap-4" aria-label="Navigasi utama">
-        <Link href="/" aria-label="BloodConnect — beranda" className="shrink-0"><Logo /></Link>
+        <Link href="/" aria-label="Ruang Donor — beranda" className="shrink-0"><Logo /></Link>
 
         <ul className="hidden items-center gap-1 lg:flex">
           {LINKS.map((l) => (

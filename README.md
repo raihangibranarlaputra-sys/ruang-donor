@@ -1,4 +1,4 @@
-# BloodConnect
+# Ruang Donor
 
 Aplikasi Next.js (App Router) + PostgreSQL + Prisma. Semua data (statistik, pendonor, permintaan darah, kegiatan, dashboard) dibaca dan ditulis ke PostgreSQL lewat backend Next.js — tidak ada data statis.
 

@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title BloodConnect
+title Ruang Donor
 cd /d "%~dp0"
 
 rem ===== MULAI.bat: satu file untuk semuanya. Klik dua kali, selesai. =====
@@ -44,7 +44,7 @@ node scripts\cekdb.mjs
 if errorlevel 1 goto GAGALDB
 echo.
 echo ============================================================
-echo  Menyalakan BloodConnect...
+echo  Menyalakan Ruang Donor...
 echo  Browser terbuka otomatis. Biarkan jendela ini tetap terbuka.
 echo  Scan kamera di HP: buka alamat "https://..." yang tertulis di bawah.
 echo  Tekan Ctrl+C untuk berhenti.

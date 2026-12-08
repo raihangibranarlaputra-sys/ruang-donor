@@ -1,5 +1,5 @@
 /**
- * Seed data DEMO BloodConnect.
+ * Seed data DEMO Ruang Donor.
  * Semua akun demo memakai domain @demo.bloodconnect.id dan password: Demo12345!
  * JANGAN dijalankan di production. Aman dijalankan ulang (idempotent: pakai upsert / cek dulu).
  *
@@ -23,7 +23,7 @@ async function main() {
     where: { email: "admin@demo.bloodconnect.id" },
     update: {},
     create: {
-      name: "Admin BloodConnect",
+      name: "Admin Ruang Donor",
       email: "admin@demo.bloodconnect.id",
       phone: "081100000001",
       passwordHash,

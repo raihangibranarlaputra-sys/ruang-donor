@@ -1,4 +1,4 @@
-# Menjalankan BloodConnect di Laptop Developer (Server Lokal)
+# Menjalankan Ruang Donor di Laptop Developer (Server Lokal)
 
 > **Cara tercepat (Windows):** klik dua kali `MULAI.bat`. File itu menyiapkan semuanya pada pemakaian pertama dan langsung menyalakan aplikasi pada pemakaian berikutnya. `setup.bat` dan `jalankan.bat` tetap ada sebagai alternatif.
 
@@ -82,7 +82,7 @@ Perangkat lain membuka alamat `http://<IP laptop>:<port>` itu. Mencari IP laptop
 
 **Windows Firewall:** jika perangkat lain tidak bisa membuka, izinkan port aplikasi (PowerShell sebagai Administrator):
 ```powershell
-New-NetFirewallRule -DisplayName "BloodConnect" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -Profile Private
+New-NetFirewallRule -DisplayName "Ruang Donor" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -Profile Private
 ```
 Pastikan jaringan Wi-Fi diset sebagai *Private*. Jangan membuka port ini di jaringan publik.
 
@@ -126,7 +126,7 @@ Audit log hanya mencatat *siapa memproses permintaan siapa dan kapan*, tanpa pas
 ## 5. Kamera pemindai QR (Staff)
 
 Browser hanya mengizinkan kamera pada alamat yang **aman**: `https://…` atau `http://localhost`.
-Karena itu server BloodConnect melayani **dua alamat di port yang sama**; saat dinyalakan, jendela hitam menampilkan keduanya:
+Karena itu server Ruang Donor melayani **dua alamat di port yang sama**; saat dinyalakan, jendela hitam menampilkan keduanya:
 
 - `http://192.168.x.x:3000` untuk membuka web biasa.
 - `https://192.168.x.x:3000` untuk **scan kamera di HP** (alamat yang sama, hanya awalnya `https`).

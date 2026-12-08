@@ -12,7 +12,7 @@ export default async function MasukPage({ searchParams }: { searchParams: Promis
   if (me) redirect(me.mustChangePassword ? "/ganti-password" : homeFor(me.role));
   return (
     <div className="mx-auto max-w-md px-4 py-12">
-      <h1 className="text-2xl font-extrabold">Masuk ke BloodConnect</h1>
+      <h1 className="text-2xl font-extrabold">Masuk ke Ruang Donor</h1>
       <p className="mb-6 text-sm text-muted">Lanjutkan untuk meminta darah, mendaftar kegiatan, atau mengelola profil pendonor.</p>
       <AuthForm mode="login" next={next} />
     </div>

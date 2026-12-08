@@ -1,4 +1,4 @@
-# Sistem Desain BloodConnect
+# Sistem Desain Ruang Donor
 
 - Warna: maroon darah `#8F0F25` (brand-600, utama), maroon gelap `#750A1D` (brand-700), pink lembut `#FBEFF1` (brand-50), navy `#17233C` (teks), abu-abu `#5F6B82` (teks pendukung). Acuan warna darah: `#880808`, `#8A0303`, `#780606`. Semua ada di `src/app/globals.css` (bagian `@theme`); mengubah di sana mengubah seluruh aplikasi.
 - Font: Plus Jakarta Sans (dimuat di `src/app/layout.tsx`).

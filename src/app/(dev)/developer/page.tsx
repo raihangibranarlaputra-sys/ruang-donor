@@ -60,7 +60,7 @@ export default async function DeveloperHome() {
             <dt className="text-muted">Statistik screening</dt>
             <dd className="font-semibold">{srv.restrictedStatsRole ? "lewat role DB terbatas" : "lewat view agregat (role DB terbatas belum dipakai)"}</dd>
           </dl>
-          <p className="mt-3 text-xs text-muted">Jika laptop ini mati atau server dihentikan, BloodConnect tidak dapat diakses sampai dijalankan lagi.</p>
+          <p className="mt-3 text-xs text-muted">Jika laptop ini mati atau server dihentikan, Ruang Donor tidak dapat diakses sampai dijalankan lagi.</p>
         </section>
       </div>
 

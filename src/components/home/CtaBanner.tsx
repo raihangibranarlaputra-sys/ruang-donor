@@ -21,7 +21,7 @@ export default function CtaBanner() {
             Ayo Jadi Bagian dari Gerakan Kemanusiaan Ini!
           </h2>
           <p className="mt-4 text-base leading-relaxed text-white/85">
-            Bergabunglah bersama BloodConnect. Satu kantong darah darimu bisa memberi kesempatan hidup bagi orang lain.
+            Bergabunglah bersama Ruang Donor. Satu kantong darah darimu bisa memberi kesempatan hidup bagi orang lain.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link href="/jadi-pendonor" className="btn btn-white btn-lg">Daftar Sekarang <Icon name="arrow" className="h-5 w-5" /></Link>

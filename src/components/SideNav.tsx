@@ -26,7 +26,7 @@ export default function SideNav({
   return (
     <aside className="border-b border-brand-100 bg-white md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0 md:border-b-0 md:border-r">
       <div className="flex items-center justify-between px-4 py-3 md:block md:py-5">
-        <Link href="/" aria-label="BloodConnect — beranda"><Logo /></Link>
+        <Link href="/" aria-label="Ruang Donor — beranda"><Logo /></Link>
         <div className="flex items-center gap-2 md:mt-6 md:rounded-xl md:bg-brand-50 md:p-3">
           <Avatar name={user.name} url={user.avatarUrl} size={40} />
           <div className="hidden min-w-0 md:block">

@@ -1,5 +1,5 @@
 -- ============================================================================
--- BloodConnect - PostgreSQL schema
+-- Ruang Donor - PostgreSQL schema
 -- Setara dengan prisma/schema.prisma (+ CHECK constraint tambahan).
 -- (Migration awal Prisma - sama dengan database/schema.sql)
 -- Butuh PostgreSQL 13+ (gen_random_uuid() bawaan).
