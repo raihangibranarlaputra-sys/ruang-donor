@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { setRequestStatus } from "@/app/actions";
+import { markRequestDonated } from "@/app/_actions/permintaan";
 import { BloodBadge, Flash, StatusBadge } from "@/components/ui";
 import { BLOOD_LABEL, STATUS_LABEL, URGENCY_LABEL } from "@/lib/blood";
 import { fmtDate } from "@/lib/format";
@@ -19,7 +20,7 @@ export default async function AdminPermintaan({ searchParams }: { searchParams: 
       hospital: { select: { name: true } }, requester: { select: { name: true } },
       responses: {
         orderBy: { createdAt: "asc" },
-        select: { id: true, donor: { select: { name: true, phone: true, donorProfile: { select: { bloodType: true } } } } },
+        select: { id: true, status: true, donor: { select: { name: true, phone: true, donorProfile: { select: { bloodType: true } } } } },
       },
     },
   });
@@ -52,13 +53,24 @@ export default async function AdminPermintaan({ searchParams }: { searchParams: 
                     <details className="mt-1 text-xs">
                       <summary className="cursor-pointer font-semibold text-brand-700 hover:underline">{r.responses.length} penawaran bantuan</summary>
                       <ul className="mt-1 space-y-1">
-                        {r.responses.map(({ id, donor }) => {
+                        {r.responses.map(({ id, status, donor }) => {
                           const wa = waLink(donor.phone, donorMessage(donor.name, info(r)));
                           return (
                             <li key={id}>
                               <span className="font-semibold">{donor.name}</span>
                               {donor.donorProfile && ` (${BLOOD_LABEL[donor.donorProfile.bloodType]})`} • {donor.phone ?? "nomor HP belum diisi"}
                               {wa && <> • <a href={wa} target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 hover:underline">Hubungi via WhatsApp</a></>}
+                              {status === "COMPLETED" ? (
+                                <span className="ml-2 font-semibold text-emerald-700">✓ Sudah donor</span>
+                              ) : r.status === "APPROVED" && r.unitsFilled < r.unitsNeeded && (
+                                <details className="mt-1">
+                                  <summary className="cursor-pointer font-semibold text-brand-700 hover:underline">Tandai sudah donor</summary>
+                                  <form action={markRequestDonated} className="mt-1">
+                                    <input type="hidden" name="responseId" value={id} />
+                                    <button className="btn btn-outline !px-3 !py-1">Ya, {donor.name} sudah donor</button>
+                                  </form>
+                                </details>
+                              )}
                             </li>
                           );
                         })}
