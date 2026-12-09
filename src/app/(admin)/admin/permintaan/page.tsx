@@ -5,6 +5,7 @@ import { setRequestStatus } from "@/app/actions";
 import { BloodBadge, Flash, StatusBadge } from "@/components/ui";
 import { BLOOD_LABEL, STATUS_LABEL, URGENCY_LABEL } from "@/lib/blood";
 import { fmtDate } from "@/lib/format";
+import { donorMessage, requesterMessage, waLink } from "@/lib/whatsapp";
 
 export const metadata: Metadata = { title: "Kelola Permintaan" };
 export const dynamic = "force-dynamic";
@@ -22,6 +23,8 @@ export default async function AdminPermintaan({ searchParams }: { searchParams: 
       },
     },
   });
+
+  const info = (r: (typeof rows)[number]) => ({ bloodType: r.bloodType, unitsNeeded: r.unitsNeeded, urgency: r.urgency, hospitalName: r.hospital.name });
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -49,17 +52,28 @@ export default async function AdminPermintaan({ searchParams }: { searchParams: 
                     <details className="mt-1 text-xs">
                       <summary className="cursor-pointer font-semibold text-brand-700 hover:underline">{r.responses.length} penawaran bantuan</summary>
                       <ul className="mt-1 space-y-1">
-                        {r.responses.map(({ id, donor }) => (
-                          <li key={id}>
-                            <span className="font-semibold">{donor.name}</span>
-                            {donor.donorProfile && ` (${BLOOD_LABEL[donor.donorProfile.bloodType]})`} • {donor.phone ?? "nomor HP belum diisi"}
-                          </li>
-                        ))}
+                        {r.responses.map(({ id, donor }) => {
+                          const wa = waLink(donor.phone, donorMessage(donor.name, info(r)));
+                          return (
+                            <li key={id}>
+                              <span className="font-semibold">{donor.name}</span>
+                              {donor.donorProfile && ` (${BLOOD_LABEL[donor.donorProfile.bloodType]})`} • {donor.phone ?? "nomor HP belum diisi"}
+                              {wa && <> • <a href={wa} target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 hover:underline">Hubungi via WhatsApp</a></>}
+                            </li>
+                          );
+                        })}
                       </ul>
                     </details>
                   )}
                 </td>
-                <td className="px-4 py-3"><div>{r.requester.name}</div><div className="text-xs text-muted">{r.contactPhone}</div></td>
+                <td className="px-4 py-3">
+                  <div>{r.requester.name}</div>
+                  <div className="text-xs text-muted">{r.contactPhone}</div>
+                  {(() => {
+                    const wa = waLink(r.contactPhone, requesterMessage(r.requester.name, info(r)));
+                    return wa ? <a href={wa} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-emerald-700 hover:underline">Hubungi via WhatsApp</a> : null;
+                  })()}
+                </td>
                 <td className="px-4 py-3">{r.unitsFilled}/{r.unitsNeeded}</td>
                 <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
                 <td className="px-4 py-3">
