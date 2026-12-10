@@ -5,7 +5,7 @@ import { Flash } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { BLOOD_LABEL } from "@/lib/blood";
 import { completeSelfDonation, deferSelfDonation } from "@/app/_actions/mandiri";
-import { addDays, parseDay, todayWib } from "@/lib/self-donation";
+import { parseDay, todayWib } from "@/lib/self-donation";
 
 export const metadata: Metadata = { title: "Donor Mandiri" };
 export const dynamic = "force-dynamic";
@@ -14,10 +14,11 @@ export default async function MedisMandiri({ searchParams }: { searchParams: Pro
   await requireMedic(); // semua petugas medis aktif boleh menangani donor mandiri
   const { ok, error } = await searchParams;
   const today = parseDay(todayWib())!;
-  // antrian: pendonor yang sudah didaftarkan Staff dan belum diperiksa (hari ini dan kemarin)
+  // antrian: semua pendonor yang sudah didaftarkan Staff dan belum diperiksa. Antrian hari sebelumnya
+  // tetap tampil (paling atas) supaya bisa diselesaikan atau ditunda, bukan hilang dari layar.
   const rows = await prisma.selfDonation.findMany({
-    where: { status: "CHECKED_IN", queueDate: { gte: addDays(today, -1) } },
-    orderBy: [{ hospital: { name: "asc" } }, { queueDate: "asc" }, { queueNumber: "asc" }], take: 100,
+    where: { status: "CHECKED_IN" },
+    orderBy: [{ queueDate: "asc" }, { hospital: { name: "asc" } }, { queueNumber: "asc" }], take: 100,
     select: {
       id: true, queueNumber: true, queueDate: true,
       hospital: { select: { name: true } },
@@ -41,7 +42,10 @@ export default async function MedisMandiri({ searchParams }: { searchParams: Pro
             {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-muted">Belum ada pendonor dalam antrian.</td></tr>}
             {rows.map((r) => (
               <tr key={r.id}>
-                <td className="px-4 py-3 text-lg font-extrabold">{r.queueNumber}</td>
+                <td className="px-4 py-3">
+                  <div className="text-lg font-extrabold">{r.queueNumber}</div>
+                  {r.queueDate && r.queueDate < today && <div className="text-xs font-semibold text-rose-700">{fmtDate(r.queueDate)} (belum diperiksa)</div>}
+                </td>
                 <td className="px-4 py-3">{r.user.name}</td>
                 <td className="px-4 py-3">{r.user.donorProfile ? BLOOD_LABEL[r.user.donorProfile.bloodType] : "—"}</td>
                 <td className="px-4 py-3">{r.hospital.name}</td>
