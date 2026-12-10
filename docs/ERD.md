@@ -31,6 +31,7 @@ erDiagram
     users ||--o{ self_donations : "Staff mendaftarkan / Medis memeriksa"
     blood_requests ||--o{ blood_request_responses : "ditanggapi"
     blood_requests ||--o{ donations : "dipenuhi lewat"
+    blood_requests |o--o{ self_donations : "jadwal donor untuk permintaan"
     donation_events ||--o{ event_registrations : "peserta"
     donation_events ||--o{ donations : "hasil"
 
@@ -72,7 +73,13 @@ erDiagram
         int units_needed
         int units_filled
         enum urgency
-        enum status "PENDING|APPROVED|FULFILLED|..."
+        enum status "PENDING|APPROVED|FULFILLED|READY|REJECTED|CANCELLED"
+        varchar letter_key "foto surat permintaan (privat)"
+        varchar treating_hospital "RS tempat pasien dirawat (info)"
+        timestamptz sample_received_at "sampel pasien diterima UDD"
+        uuid sample_received_by_id FK "Staff UDD"
+        timestamptz ready_at "darah siap diambil"
+        uuid ready_by_id FK "Medis UDD"
     }
     blood_request_responses {
         uuid id PK
@@ -119,6 +126,7 @@ erDiagram
         timestamptz examined_at "diperiksa Medis"
         uuid examined_by_id FK "Medis"
         uuid donation_id FK "UK, terisi saat selesai"
+        uuid request_id FK "kosong = donor mandiri biasa"
     }
     notifications {
         uuid id PK
