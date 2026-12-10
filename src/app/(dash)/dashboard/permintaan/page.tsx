@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { cancelBloodRequest } from "@/app/actions";
 import { BloodBadge, Flash, StatusBadge } from "@/components/ui";
 import { fmtDate, timeAgo } from "@/lib/format";
+import { UDD_NAME } from "@/lib/udd";
 
 export const metadata: Metadata = { title: "Permintaan Saya" };
 export const dynamic = "force-dynamic";
@@ -15,7 +16,10 @@ export default async function PermintaanSayaPage({ searchParams }: { searchParam
   const [requests, regs] = await Promise.all([
     prisma.bloodRequest.findMany({
       where: { requesterId: user.id }, orderBy: { createdAt: "desc" },
-      include: { hospital: { select: { name: true } }, _count: { select: { responses: true } } },
+      include: {
+        hospital: { select: { name: true } },
+        _count: { select: { selfDonations: { where: { status: { in: ["SCHEDULED", "CHECKED_IN"] } } } } },
+      },
     }),
     prisma.eventRegistration.findMany({
       where: { userId: user.id, status: { not: "CANCELLED" } }, orderBy: { event: { startsAt: "asc" } },
@@ -38,7 +42,18 @@ export default async function PermintaanSayaPage({ searchParams }: { searchParam
               <BloodBadge type={r.bloodType} size="lg" />
               <div className="flex-1">
                 <div className="font-bold">{r.hospital.name}</div>
-                <div className="text-xs text-muted">Pasien: {r.patientName} • {r.unitsFilled}/{r.unitsNeeded} kantong • {r._count.responses} pendonor menawarkan • {timeAgo(r.createdAt)}</div>
+                <div className="text-xs text-muted">Pasien: {r.patientName} • {r.unitsFilled}/{r.unitsNeeded} kantong • {r._count.selfDonations} pendonor terjadwal • {timeAgo(r.createdAt)}</div>
+                {r.status === "PENDING" && <p className="mt-2 text-sm text-muted">Menunggu admin memeriksa suratmu.</p>}
+                {r.status === "APPROVED" && (
+                  <div className="mt-2 space-y-1 text-sm">
+                    <p>{r.sampleReceivedAt ? `✓ Sampel pasien sudah diterima UDD (${fmtDate(r.sampleReceivedAt)}).` : `Langkah berikutnya: minta perawat atau lab rumah sakit mengambil sampel darah pasien, lalu bawa sampel itu bersama surat permintaan asli ke ${UDD_NAME}.`}</p>
+                    <p className="text-muted">Pendonor yang cocok sudah diberi tahu. Kantong terisi saat petugas medis menyatakan donor selesai.</p>
+                  </div>
+                )}
+                {r.status === "FULFILLED" && (
+                  <p className="mt-2 text-sm">{r.sampleReceivedAt ? "Donor sudah mencukupi. UDD sedang menguji kecocokan darahnya." : `Donor sudah mencukupi. Segera bawa sampel darah pasien dan surat asli ke ${UDD_NAME}.`}</p>
+                )}
+                {r.status === "READY" && <p className="mt-2 rounded-lg bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900">Darah siap diambil di {UDD_NAME}. Bawa surat permintaan dari rumah sakit.</p>}
               </div>
               <StatusBadge status={r.status} />
               {(r.status === "PENDING" || r.status === "APPROVED") && (
