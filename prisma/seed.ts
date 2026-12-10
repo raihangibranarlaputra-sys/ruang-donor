@@ -129,9 +129,9 @@ async function main() {
     const now = Date.now();
     await prisma.bloodRequest.createMany({
       data: [
-        { requesterId: raihan.id, hospitalId: hospitals["RS Advent Bandar Lampung"], patientName: "Pasien Demo 1", bloodType: "O_POS", unitsNeeded: 3, urgency: "URGENT", status: "PENDING", contactPhone: "081200000001", createdAt: new Date(now - 2 * 3600e3) },
-        { requesterId: raihan.id, hospitalId: hospitals["RS Urip Sumoharjo"], patientName: "Pasien Demo 2", bloodType: "A_NEG", unitsNeeded: 2, urgency: "NORMAL", status: "APPROVED", contactPhone: "081200000002", createdAt: new Date(now - 3 * 3600e3) },
-        { requesterId: raihan.id, hospitalId: hospitals["RS Bhayangkara"], patientName: "Pasien Demo 3", bloodType: "B_POS", unitsNeeded: 1, unitsFilled: 1, urgency: "NORMAL", status: "FULFILLED", contactPhone: "081200000003", createdAt: new Date(now - 5 * 3600e3) },
+        { requesterId: raihan.id, hospitalId: hospitals["UDD PMI Provinsi Lampung"], treatingHospital: "RS Advent Bandar Lampung", neededBy: new Date(now + 3 * 86400e3), patientName: "Pasien Demo 1", bloodType: "O_POS", unitsNeeded: 3, urgency: "URGENT", status: "PENDING", contactPhone: "081200000001", createdAt: new Date(now - 2 * 3600e3) },
+        { requesterId: raihan.id, hospitalId: hospitals["UDD PMI Provinsi Lampung"], treatingHospital: "RS Urip Sumoharjo", neededBy: new Date(now + 5 * 86400e3), patientName: "Pasien Demo 2", bloodType: "A_NEG", unitsNeeded: 2, urgency: "NORMAL", status: "APPROVED", contactPhone: "081200000002", createdAt: new Date(now - 3 * 3600e3) },
+        { requesterId: raihan.id, hospitalId: hospitals["UDD PMI Provinsi Lampung"], treatingHospital: "RS Bhayangkara", neededBy: new Date(now + 1 * 86400e3), patientName: "Pasien Demo 3", bloodType: "B_POS", unitsNeeded: 1, unitsFilled: 1, urgency: "NORMAL", status: "FULFILLED", contactPhone: "081200000003", createdAt: new Date(now - 5 * 3600e3) },
       ],
     });
   }
