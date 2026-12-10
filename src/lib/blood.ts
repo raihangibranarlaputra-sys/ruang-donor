@@ -10,13 +10,15 @@ export const BLOOD_ORDER: BloodType[] = ["A_POS", "A_NEG", "B_POS", "B_NEG", "O_
 // Object.hasOwn (bukan operator `in`): nama bawaan objek seperti "toString" / "constructor" tidak boleh lolos.
 export const isBloodType = (v: unknown): v is BloodType => typeof v === "string" && Object.hasOwn(BLOOD_LABEL, v);
 
-export const STATUS_LABEL: Record<RequestStatus, string> = {
-  PENDING: "Pending", APPROVED: "Disetujui", FULFILLED: "Terpenuhi", REJECTED: "Ditolak", CANCELLED: "Dibatalkan",
+// "READY" ditulis eksplisit supaya berkas ini tetap lolos typecheck sebelum dan sesudah enum Prisma bertambah.
+export const STATUS_LABEL: Record<RequestStatus | "READY", string> = {
+  PENDING: "Pending", APPROVED: "Disetujui", FULFILLED: "Kantong terpenuhi", READY: "Darah siap diambil", REJECTED: "Ditolak", CANCELLED: "Dibatalkan",
 };
-export const STATUS_STYLE: Record<RequestStatus, string> = {
+export const STATUS_STYLE: Record<RequestStatus | "READY", string> = {
   PENDING: "bg-amber-100 text-amber-800",
   APPROVED: "bg-sky-100 text-sky-800",
   FULFILLED: "bg-emerald-100 text-emerald-800",
+  READY: "bg-teal-100 text-teal-800",
   REJECTED: "bg-rose-100 text-rose-800",
   CANCELLED: "bg-zinc-100 text-zinc-600",
 };
