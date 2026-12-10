@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { markNotificationsRead } from "@/app/actions";
 import { BloodBadge, Icon, SectionHead, Stat } from "@/components/ui";
 import { DONOR_INTERVAL_DAYS } from "@/lib/blood";
+import { todayWib } from "@/lib/self-donation";
 import { fmtDate, timeAgo } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -12,7 +13,8 @@ export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   const user = await requireUser();
-  const yearStart = new Date(new Date().getFullYear(), 0, 1);
+  // awal tahun menurut WIB, bukan zona waktu server
+  const yearStart = new Date(`${todayWib().slice(0, 4)}-01-01T00:00:00+07:00`);
 
   const [profile, notifications, tips] = await Promise.all([
     prisma.donorProfile.findUnique({ where: { userId: user.id } }),
