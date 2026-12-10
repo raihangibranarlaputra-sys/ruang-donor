@@ -14,7 +14,8 @@ const schema = z.object({
 
 export async function POST(req: Request) {
   const ip = (req.headers.get("x-forwarded-for") ?? "lokal").split(",")[0]!.trim();
-  if (!hit(`register:${ip}`, 10, 60 * 60 * 1000).ok) {
+  // IP berasal dari header yang bisa dipalsukan, jadi ada juga batas global (semua pendaftar) per jam.
+  if (!hit(`register:${ip}`, 10, 60 * 60 * 1000).ok || !hit("register:all", 200, 60 * 60 * 1000).ok) {
     return NextResponse.json({ error: "Terlalu banyak pendaftaran dari perangkat ini. Coba lagi nanti." }, { status: 429 });
   }
 
