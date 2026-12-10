@@ -4,6 +4,7 @@ import { requireMedic } from "@/lib/auth";
 const ITEMS: NavItem[] = [
   { href: "/medis", label: "Kegiatan Saya", icon: "heart", exact: true },
   { href: "/medis/mandiri", label: "Donor Mandiri", icon: "drop" },
+  { href: "/medis/permintaan", label: "Permintaan Darah", icon: "list" },
   { href: "/medis/profil", label: "Foto Profil", icon: "user" },
 ];
 
