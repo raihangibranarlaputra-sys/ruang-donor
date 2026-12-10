@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireMedic, requireStaff } from "@/lib/auth";
 import { auditData } from "@/lib/audit";
 import { go, str } from "@/lib/form";
 import { BLOOD_LABEL } from "@/lib/blood";
@@ -195,4 +195,79 @@ export async function rejectRequest(fd: FormData) {
   revalidatePath("/admin", "layout");
   revalidatePath("/permintaan-darah");
   go(BACK, "ok", "Permintaan ditolak dan pemohon diberi tahu.");
+}
+
+/** Staff UDD mencatat sampel darah pasien yang dibawa pemohon. Pemohon diberi tahu. */
+export async function receiveSample(fd: FormData) {
+  const staff = await requireStaff();
+  const back = "/staff/sampel";
+  const id = z.string().uuid().safeParse(str(fd, "id"));
+  if (!id.success) go(back, "error", "Permintaan tidak ditemukan.");
+  const req = await prisma.bloodRequest.findUnique({ where: { id: id.data! }, select: { id: true, requesterId: true } });
+  if (!req) go(back, "error", "Permintaan tidak ditemukan.");
+  const r = req!;
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      // hanya permintaan yang sudah disetujui dan sampelnya belum tercatat; dua petugas bersamaan tidak bisa sama-sama lolos
+      const claim = await tx.bloodRequest.updateMany({
+        where: { id: r.id, status: { in: ["APPROVED", "FULFILLED"] }, sampleReceivedAt: null },
+        data: { sampleReceivedAt: new Date(), sampleReceivedById: staff.id },
+      });
+      if (claim.count === 0) throw new Stop("Sampel untuk permintaan ini sudah dicatat, atau permintaannya belum disetujui.");
+      await tx.notification.create({
+        data: {
+          userId: r.requesterId, type: "BLOOD_REQUEST", title: "Sampel darah diterima",
+          body: `Petugas ${UDD_NAME} sudah menerima sampel darah pasien. Kami akan mengabarimu saat darah siap diambil.`,
+          link: "/dashboard/permintaan",
+        },
+      });
+      await tx.auditLog.create({ data: auditData(staff.id, "REQUEST_SAMPLE_RECEIVED", "blood_requests", r.id) });
+    });
+  } catch (e) {
+    if (e instanceof Stop) go(back, "error", e.message);
+    throw e;
+  }
+
+  revalidatePath("/staff", "layout");
+  revalidatePath("/medis", "layout");
+  revalidatePath("/admin", "layout");
+  go(back, "ok", "Sampel dicatat dan pemohon diberi tahu.");
+}
+
+/** Medis UDD menyatakan darah siap diambil: hanya setelah sampel diterima DAN kantong terpenuhi. */
+export async function markBloodReady(fd: FormData) {
+  const medic = await requireMedic();
+  const back = "/medis/permintaan";
+  const id = z.string().uuid().safeParse(str(fd, "id"));
+  if (!id.success) go(back, "error", "Permintaan tidak ditemukan.");
+  const req = await prisma.bloodRequest.findUnique({ where: { id: id.data! }, select: { id: true, requesterId: true } });
+  if (!req) go(back, "error", "Permintaan tidak ditemukan.");
+  const r = req!;
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const claim = await tx.bloodRequest.updateMany({
+        where: { id: r.id, status: "FULFILLED", sampleReceivedAt: { not: null } },
+        data: { status: "READY", readyAt: new Date(), readyById: medic.id },
+      });
+      if (claim.count === 0) throw new Stop("Darah baru bisa dinyatakan siap setelah sampel diterima dan semua kantong terpenuhi.");
+      await tx.notification.create({
+        data: {
+          userId: r.requesterId, type: "BLOOD_REQUEST", title: "Darah siap diambil",
+          body: `Darah untuk permintaanmu sudah siap diambil di ${UDD_NAME}. Bawa surat permintaan dari rumah sakit.`,
+          link: "/dashboard/permintaan",
+        },
+      });
+      await tx.auditLog.create({ data: auditData(medic.id, "REQUEST_STATUS", "blood_requests", r.id, { from: "FULFILLED", to: "READY" }) });
+    });
+  } catch (e) {
+    if (e instanceof Stop) go(back, "error", e.message);
+    throw e;
+  }
+
+  revalidatePath("/medis", "layout");
+  revalidatePath("/admin", "layout");
+  revalidatePath("/permintaan-darah");
+  go(back, "ok", "Darah dinyatakan siap diambil dan pemohon diberi tahu.");
 }
