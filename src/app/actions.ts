@@ -8,6 +8,9 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser, requireAdmin, requireUser } from "@/lib/auth";
 import { DISTRICTS, STATUS_LABEL, isDistrict } from "@/lib/blood";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
+import { isLetterKeyOf } from "@/lib/files";
+import { readImage } from "@/lib/storage";
+import { UDD_NAME } from "@/lib/udd";
 
 const go = (path: string, key: "ok" | "error", msg: string): never =>
   redirect(`${path}${path.includes("?") ? "&" : "?"}${key}=${encodeURIComponent(msg)}`);
@@ -19,14 +22,15 @@ const BLOOD = z.enum(["A_POS", "A_NEG", "B_POS", "B_NEG", "AB_POS", "AB_NEG", "O
 
 // ───────────────────────── Permintaan darah ─────────────────────────
 const requestSchema = z.object({
-  hospitalId: z.string().uuid("Pilih rumah sakit"),
+  treatingHospital: z.string().trim().max(200, "Nama rumah sakit maksimal 200 karakter").optional(),
+  letterKey: z.string().min(1, "Unggah foto surat permintaan darah dulu."),
   patientName: z.string().min(2, "Nama pasien wajib diisi").regex(/^[A-Za-z\u00C0-\u024F .'-]+$/, "Nama pasien hanya boleh berisi huruf.").max(120),
   bloodType: BLOOD,
   unitsNeeded: z.coerce.number().int().min(1, "Minimal 1 kantong").max(20, "Maksimal 20 kantong"),
   urgency: z.enum(["NORMAL", "URGENT", "CRITICAL"]),
     // hanya angka; bentuk nomor (08xxxxxxxxxx, atau 62xxxxxxxxxxx yang diubah jadi 08...) diperiksa setelah dinormalkan (isValidPhone) di createBloodRequest
   contactPhone: z.string().trim().regex(/^[0-9]+$/, "Nomor HP hanya boleh berisi angka.").min(8, "Nomor HP tidak valid (contoh 081234567890)").max(24, "Nomor HP tidak valid (contoh 081234567890)"),
-  neededBy: z.string().optional(),
+  neededBy: z.string().min(1, "Isi tanggal dibutuhkan sebelum."),
   notes: z.string().max(1000).optional(),
 });
 
@@ -37,21 +41,25 @@ export async function createBloodRequest(fd: FormData) {
   const d = parsed.data!;
   const contactPhone = normalizePhone(d.contactPhone);
   if (!isValidPhone(contactPhone)) go("/permintaan-darah/baru", "error", "Nomor HP tidak valid (contoh 081234567890)");
-  const hospital = await prisma.hospital.findUnique({ where: { id: d.hospitalId } });
-  if (!hospital) go("/permintaan-darah/baru", "error", "Rumah sakit tidak ditemukan");
-    const neededBy = d.neededBy ? wib(d.neededBy) : null;
-  if (neededBy && Number.isNaN(neededBy.getTime())) go("/permintaan-darah/baru", "error", "Tanggal dibutuhkan tidak valid.");
-  if (neededBy && neededBy < new Date()) go("/permintaan-darah/baru", "error", "Tanggal dibutuhkan tidak boleh di masa lalu.");
+  // Surat harus hasil unggahan pengguna ini sendiri dan filenya benar-benar ada.
+  if (!isLetterKeyOf(user.id, d.letterKey) || !(await readImage(d.letterKey))) go("/permintaan-darah/baru", "error", "Foto surat tidak valid. Unggah ulang suratnya.");
+  // Lokasi tetap: UDD PMI Provinsi Lampung (pemohon tidak memilih lokasi).
+  const udd = await prisma.hospital.findFirst({ where: { name: UDD_NAME }, select: { id: true } });
+  if (!udd) go("/permintaan-darah/baru", "error", "Lokasi UDD belum tersedia. Hubungi admin.");
+  const neededBy = wib(d.neededBy);
+  if (Number.isNaN(neededBy.getTime())) go("/permintaan-darah/baru", "error", "Tanggal dibutuhkan tidak valid.");
+  if (neededBy < new Date()) go("/permintaan-darah/baru", "error", "Tanggal dibutuhkan tidak boleh di masa lalu.");
 
   await prisma.bloodRequest.create({
     data: {
-      requesterId: user.id, hospitalId: d.hospitalId, patientName: d.patientName, bloodType: d.bloodType,
+      requesterId: user.id, hospitalId: udd!.id, patientName: d.patientName, bloodType: d.bloodType,
       unitsNeeded: d.unitsNeeded, urgency: d.urgency, contactPhone,
-      neededBy, notes: d.notes || null,
+      neededBy, notes: d.notes || null, letterKey: d.letterKey, treatingHospital: d.treatingHospital || null,
     },
   });
   revalidatePath("/permintaan-darah");
-  go("/permintaan-darah", "ok", "Permintaan darah berhasil dikirim dan menunggu persetujuan admin.");
+  revalidatePath("/admin", "layout");
+  go("/permintaan-darah", "ok", "Permintaan darah berhasil dikirim dan menunggu verifikasi admin.");
 }
 
 /** Pendonor menawarkan bantuan untuk sebuah permintaan. */
