@@ -12,8 +12,11 @@ export const MSG = {
 } as const;
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-/** Bentuk satu-satunya yang dianggap kunci file milik aplikasi: events|avatars / <uuid pemilik> / <24 hex acak>.webp */
-export const FILE_KEY_RE = new RegExp(`^(events|avatars)/${UUID}/[0-9a-f]{24}\\.webp$`);
+/** Bentuk satu-satunya yang dianggap kunci file milik aplikasi: events|avatars|letters / <uuid pemilik> / <24 hex acak>.webp */
+export const FILE_KEY_RE = new RegExp(`^(events|avatars|letters)/${UUID}/[0-9a-f]{24}\\.webp$`);
+
+/** Kunci surat permintaan darah milik pengguna ini? (surat bersifat privat, kuncinya memuat id pemohon) */
+export const isLetterKeyOf = (userId: string, key: string) => key.startsWith(`letters/${userId}/`) && FILE_KEY_RE.test(key);
 
 /**
  * Database menyimpan KUNCI file (mis. "events/<id>/<acak>.webp"), bukan URL penuh.
