@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { requireMedic, requireRole, requireStaff } from "@/lib/auth";
 import { auditData } from "@/lib/audit";
 import { go, str } from "@/lib/form";
+import { UDD_NAME } from "@/lib/udd";
 import { MAX_AHEAD_DAYS, MIN_INTERVAL_DAYS, addDays, checkinState, fmtDay, newMandiriToken, nextEligibleDay, parseDay, todayWib } from "@/lib/self-donation";
 
 const BACK = "/dashboard/mandiri";
@@ -49,6 +50,59 @@ export async function bookSelfDonation(fd: FormData) {
   await prisma.auditLog.create({ data: auditData(user.id, "SELF_DONATION_BOOKED", "self_donations", created!.id, { hospitalId: hospital!.id }) });
   refresh();
   go(BACK, "ok", `Jadwal dibuat: ${hospital!.name}, ${fmtDay(day!)}. Tunjukkan QR di bawah ke petugas saat datang.`);
+}
+
+/**
+ * Pendonor menawarkan bantuan untuk permintaan darah yang sudah disetujui: pilih tanggal, lalu jadwal dibuat di
+ * UDD PMI Provinsi Lampung (terhubung ke permintaan itu) dan QR terbit, sama seperti donor mandiri.
+ */
+export async function offerForRequest(fd: FormData) {
+  const user = await requireRole("USER");
+  const back = "/permintaan-darah";
+  const requestId = z.string().uuid().safeParse(str(fd, "requestId"));
+  if (!requestId.success) go(back, "error", "Permintaan darah tidak ditemukan.");
+  const day = parseDay(str(fd, "plannedFor"));
+  if (!day) go(back, "error", "Tanggal tidak valid.");
+
+  const found = await prisma.bloodRequest.findUnique({
+    where: { id: requestId.data! },
+    select: { id: true, requesterId: true, bloodType: true, status: true, neededBy: true },
+  });
+  if (!found || found.status !== "APPROVED") go(back, "error", "Permintaan darah ini sudah tidak membutuhkan bantuan.");
+  const req = found!;
+  if (req.requesterId === user.id) go(back, "error", "Kamu tidak bisa menawarkan bantuan untuk permintaanmu sendiri.");
+  if (req.neededBy && req.neededBy < new Date()) go(back, "error", "Batas waktu permintaan ini sudah lewat.");
+
+  const profile = await prisma.donorProfile.findUnique({ where: { userId: user.id }, select: { bloodType: true, lastDonationDate: true } });
+  if (!profile) go("/dashboard/profil", "error", "Lengkapi profil pendonor dulu untuk menawarkan bantuan.");
+  if (profile!.bloodType !== req.bloodType) go(back, "error", "Golongan darahmu tidak sama dengan yang dibutuhkan.");
+
+  const today = parseDay(todayWib())!;
+  if (day! < today) go(back, "error", "Tanggal tidak boleh sebelum hari ini.");
+  // batas atas: batas waktu permintaan (kalau lebih dekat) atau jadwal maksimal ke depan
+  const maxAhead = addDays(today, MAX_AHEAD_DAYS);
+  const deadline = req.neededBy ? parseDay(todayWib(req.neededBy)) : null;
+  const useDeadline = !!deadline && deadline < maxAhead;
+  const latest = useDeadline ? deadline! : maxAhead;
+  if (day! > latest) go(back, "error", useDeadline ? `Tanggal harus sebelum batas permintaan (${fmtDay(deadline!)}).` : `Jadwal maksimal ${MAX_AHEAD_DAYS} hari ke depan.`);
+  const next = nextEligibleDay(profile!.lastDonationDate);
+  if (next && day! < next) go(back, "error", `Donor terakhirmu belum ${MIN_INTERVAL_DAYS} hari. Paling cepat boleh donor lagi ${fmtDay(next)}.`);
+
+  const udd = await prisma.hospital.findFirst({ where: { name: UDD_NAME }, select: { id: true } });
+  if (!udd) go(back, "error", "Lokasi UDD belum tersedia. Hubungi admin.");
+
+  // aturan satu jadwal aktif per orang sama seperti donor mandiri biasa
+  const created = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${user.id}))`;
+    const active = await tx.selfDonation.count({ where: { userId: user.id, status: { in: ["SCHEDULED", "CHECKED_IN"] }, plannedFor: { gte: today } } });
+    if (active > 0) return null;
+    return tx.selfDonation.create({ data: { userId: user.id, hospitalId: udd!.id, plannedFor: day!, qrToken: newMandiriToken(), requestId: req.id } });
+  });
+  if (!created) go(back, "error", "Kamu masih punya jadwal aktif. Batalkan dulu di halaman Donor Mandiri kalau mau mengganti.");
+  await prisma.auditLog.create({ data: auditData(user.id, "SELF_DONATION_BOOKED", "self_donations", created!.id, { hospitalId: udd!.id, requestId: req.id }) });
+  refresh();
+  revalidatePath("/permintaan-darah");
+  go(BACK, "ok", `Terima kasih! Jadwal dibuat di ${UDD_NAME}, ${fmtDay(day!)}. Tunjukkan QR di bawah ke petugas saat datang.`);
 }
 
 /** Pendonor membatalkan jadwalnya sendiri (hanya yang belum didaftarkan Staff). */
