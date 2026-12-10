@@ -29,7 +29,7 @@ erDiagram
     hospitals ||--o{ self_donations : "lokasi"
     self_donations |o--o| donations : "jadi donor selesai"
     users ||--o{ self_donations : "Staff mendaftarkan / Medis memeriksa"
-    blood_requests ||--o{ blood_request_responses : "ditanggapi"
+    blood_requests ||--o{ blood_request_responses : "ditanggapi (alur lama, tidak dipakai lagi)"
     blood_requests ||--o{ donations : "dipenuhi lewat"
     blood_requests |o--o{ self_donations : "jadwal donor untuk permintaan"
     donation_events ||--o{ event_registrations : "peserta"
@@ -201,7 +201,7 @@ Panel Developer membaca view ini saja. Role database `bloodconnect_dev_stats` (l
 |---|---|
 | Statistik beranda: Pendonor Terdaftar / Donasi Terkumpul / Kegiatan Donor | `COUNT` dari `donor_profiles`, `donations` (COMPLETED), `donation_events` |
 | Informasi Kegiatan / Kegiatan Mendatang / Daftar Sekarang | `donation_events`, `event_registrations` |
-| Buat Permintaan Darah / Permintaan Terbaru (Pending, Disetujui, Terpenuhi) | `blood_requests`, `hospitals`, `blood_request_responses` |
+| Buat Permintaan Darah / Permintaan Terbaru (Pending, Disetujui, Terpenuhi) | `blood_requests`, `hospitals`, `self_donations` |
 | Dashboard pendonor (Total Donor, Riwayat Donor Terakhir, Status, Tips) | `donations`, `donor_profiles`, `health_tips`, `notifications` |
 | Dashboard admin (Kelola Pengguna/Donor/Permintaan/Kegiatan/Laporan, grafik, golongan darah) | semua tabel + `audit_logs`; grafik memakai `GROUP BY` |
 | Login (nomor HP) / sesi | `users`, `sessions` |
