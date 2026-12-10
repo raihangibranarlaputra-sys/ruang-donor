@@ -62,7 +62,8 @@ export async function changePassword(fd: FormData) {
   const d = parsed.data!;
 
   const ip = ((await headers()).get("x-forwarded-for") ?? "lokal").split(",")[0]!.trim();
-  if (!hit(`chpw:${me.id}:${ip}`, 8, 15 * 60 * 1000).ok) go("/ganti-password", "error", "Terlalu banyak percobaan. Coba lagi nanti.");
+  // Kunci per pengguna saja: IP berasal dari header yang bisa dipalsukan, jadi tidak boleh ikut menentukan batas.
+  if (!hit(`chpw:${me.id}`, 8, 15 * 60 * 1000).ok) go("/ganti-password", "error", "Terlalu banyak percobaan. Coba lagi nanti.");
 
   const row = await prisma.user.findUniqueOrThrow({ where: { id: me.id }, select: { passwordHash: true } });
   if (!(await verifyPassword(d.current, row.passwordHash))) go("/ganti-password", "error", "Password saat ini salah.");
