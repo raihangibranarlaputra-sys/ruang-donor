@@ -91,4 +91,6 @@ input:focus-visible + .chip {
 }
 
 html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+/* Elemen dekoratif/tabel yang melebar tidak boleh membuat seluruh halaman bisa digeser ke samping di HP. */
+html, body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
