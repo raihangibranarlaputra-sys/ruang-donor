@@ -12,7 +12,7 @@ import { FILE_KEY_RE, MSG } from "./files";
  */
 export const uploadRoot = () => path.resolve(process.env.UPLOAD_DIR || path.join(process.cwd(), "storage", "uploads"));
 
-export type ImageKind = "event" | "avatar";
+export type ImageKind = "event" | "avatar" | "letter";
 
 export class UploadError extends Error {
   constructor(public status: number, message: string) {
@@ -45,7 +45,7 @@ export async function processImage(input: Buffer, kind: ImageKind): Promise<Buff
     const img = sharp(input, { limitInputPixels: 50_000_000, failOn: "error" });
     const meta = await img.metadata();
     if (!meta.width || !meta.height || !["jpeg", "png", "webp"].includes(meta.format ?? "")) throw new UploadError(415, MSG.type);
-    const max = kind === "avatar" ? 768 : 1600;
+    const max = kind === "avatar" ? 768 : kind === "letter" ? 2000 : 1600; // surat dibiarkan besar supaya tulisannya tetap terbaca
     return await img
       .rotate() // putar sesuai orientasi EXIF, lalu metadata dibuang
       .resize({ width: max, height: max, fit: "inside", withoutEnlargement: true })
@@ -66,7 +66,8 @@ export function resolveKey(key: string): string | null {
 }
 
 export async function saveImage(kind: ImageKind, ownerId: string, data: Buffer): Promise<string> {
-  const key = `${kind === "event" ? "events" : "avatars"}/${ownerId}/${randomBytes(12).toString("hex")}.webp`;
+  const folder = kind === "event" ? "events" : kind === "letter" ? "letters" : "avatars";
+  const key = `${folder}/${ownerId}/${randomBytes(12).toString("hex")}.webp`;
   const full = resolveKey(key);
   if (!full) throw new UploadError(400, "ID pemilik tidak valid.");
   await fs.mkdir(path.dirname(full), { recursive: true });
