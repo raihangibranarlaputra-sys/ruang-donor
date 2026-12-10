@@ -14,6 +14,19 @@ const nextConfig: NextConfig = {
   // CATATAN: `cacheComponents` & `partialPrefetching` dihapus. Semua halaman memakai `export const dynamic = "force-dynamic"`
   // (data selalu dari PostgreSQL), dan opsi itu tidak kompatibel dengan cacheComponents sehingga `next build` gagal.
   allowedDevOrigins: [...new Set([...lanIps, ...extra])],
+  // Header keamanan dasar untuk semua halaman (kamera tetap boleh dipakai pemindai QR).
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {
