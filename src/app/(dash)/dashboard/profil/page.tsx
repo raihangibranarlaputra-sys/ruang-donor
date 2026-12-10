@@ -43,7 +43,7 @@ export default async function ProfilPage({ searchParams }: { searchParams: Promi
           <label htmlFor="phone" className="label">Nomor HP</label>
           <input id="phone" name="phone" type="tel" required defaultValue={u.phone ?? ""} placeholder="081234567890" className="input" />
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="bloodType" className="label">Golongan darah</label>
             <select id="bloodType" name="bloodType" required defaultValue={p?.bloodType ?? ""} className="input">
@@ -60,7 +60,7 @@ export default async function ProfilPage({ searchParams }: { searchParams: Promi
             </select>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="birthDate" className="label">Tanggal lahir</label>
             <input id="birthDate" name="birthDate" type="date" required defaultValue={p?.birthDate?.toISOString().slice(0, 10) ?? ""} className="input" />

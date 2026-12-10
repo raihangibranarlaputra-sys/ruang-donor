@@ -34,7 +34,7 @@ export default async function BuatPermintaanPage({ searchParams }: { searchParam
           <FilteredInput allow="letters" id="patientName" name="patientName" required minLength={2} maxLength={120} className="input" />
           <p className="mt-1 text-xs text-muted">Tidak ditampilkan di halaman publik.</p>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="bloodType">Golongan darah</label>
             <select id="bloodType" name="bloodType" required className="input" defaultValue="">
@@ -47,7 +47,7 @@ export default async function BuatPermintaanPage({ searchParams }: { searchParam
             <input id="unitsNeeded" name="unitsNeeded" type="number" min={1} max={20} defaultValue={1} required className="input" />
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="urgency">Tingkat urgensi</label>
             <select id="urgency" name="urgency" className="input" defaultValue="NORMAL">
