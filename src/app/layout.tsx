@@ -6,7 +6,7 @@ const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin
 
 export const metadata: Metadata = {
   title: { default: "Ruang Donor — Satu Langkah Kecil, Bisa Menyelamatkan Nyawa", template: "%s · Ruang Donor" },
-  description: "Temukan pendonor darah di sekitar kamu atau daftarkan diri untuk membantu sesama.",
+  description: "Bantu sesama lewat donor darah: daftar jadi pendonor, ikuti kegiatan donor, atau ajukan permintaan darah.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

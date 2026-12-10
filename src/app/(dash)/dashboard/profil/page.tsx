@@ -22,7 +22,7 @@ export default async function ProfilPage({ searchParams }: { searchParams: Promi
     <div className="mx-auto max-w-xl">
       <h1 className="text-2xl font-extrabold">Profil Pendonor</h1>
       <p className="mb-6 text-sm text-muted">
-        {p ? "Perbarui data agar pencarian tetap akurat." : "Isi data berikut untuk terdaftar sebagai pendonor."}
+        {p ? "Perbarui data agar tetap akurat." : "Isi data berikut untuk terdaftar sebagai pendonor."}
         {" "}Lokasi disimpan sebagai titik perkiraan kecamatan, bukan alamat rumah.
       </p>
       <Flash ok={ok} error={error} />

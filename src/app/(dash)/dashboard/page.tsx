@@ -44,7 +44,7 @@ export default async function DashboardPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-brand-100 to-brand-50 p-5">
           <div>
             <h2 className="font-extrabold">Jadi pendonor</h2>
-            <p className="text-sm text-muted">Lengkapi profil pendonor agar bisa ditemukan oleh mereka yang membutuhkan.</p>
+            <p className="text-sm text-muted">Lengkapi profil pendonor agar bisa ikut membantu saat ada permintaan darah.</p>
           </div>
           <Link href="/dashboard/profil" className="btn btn-primary">Lengkapi Profil</Link>
         </div>
