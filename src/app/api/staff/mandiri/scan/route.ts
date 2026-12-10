@@ -34,6 +34,7 @@ export async function POST(req: Request) {
     select: {
       id: true, status: true, plannedFor: true, queueNumber: true,
       hospital: { select: { name: true } },
+      request: { select: { bloodType: true } },
       user: { select: { name: true, donorProfile: { select: { bloodType: true, lastDonationDate: true } } } },
     },
   });
@@ -43,7 +44,7 @@ export async function POST(req: Request) {
   const bt = sd.user.donorProfile?.bloodType;
   const extra: Record<string, unknown> = {
     participant: sd.user.name,
-    detail: `${sd.hospital.name}${bt ? ` • Gol. darah ${BLOOD_LABEL[bt]}` : ""}`,
+    detail: `${sd.hospital.name}${bt ? ` • Gol. darah ${BLOOD_LABEL[bt]}` : ""}${sd.request ? ` • Untuk permintaan darah ${BLOOD_LABEL[sd.request.bloodType]}` : ""}`,
   };
   if (state === "REGISTERED") { extra.nextHref = `/staff/mandiri/daftar/${sd.id}`; extra.nextLabel = "Lanjut ke pendaftaran"; }
   if (state === "CHECKED_IN") { extra.nextHref = `/staff/mandiri/struk/${sd.id}`; extra.nextLabel = "Lihat / cetak struk"; }
