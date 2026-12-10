@@ -6,7 +6,10 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { auditData } from "@/lib/audit";
 import { go, str } from "@/lib/form";
-import { MIN_INTERVAL_DAYS, fmtDay, nextEligibleDay, parseDay, todayWib } from "@/lib/self-donation";
+import { BLOOD_LABEL } from "@/lib/blood";
+import { fmtDate } from "@/lib/format";
+import { MIN_INTERVAL_DAYS, addDays, fmtDay, nextEligibleDay, parseDay, todayWib } from "@/lib/self-donation";
+import { UDD_NAME } from "@/lib/udd";
 
 const BACK = "/admin/permintaan";
 
@@ -89,4 +92,107 @@ export async function markRequestDonated(fd: FormData) {
   revalidatePath("/permintaan-darah");
   revalidatePath("/", "layout");
   go(BACK, "ok", fulfilled ? "Donor dicatat. Semua kantong terpenuhi, status permintaan jadi Terpenuhi." : "Donor dicatat. Kantong terpenuhi bertambah satu.");
+}
+
+/**
+ * Admin menyetujui permintaan yang suratnya sudah diperiksa.
+ * Efeknya: status jadi Disetujui, pemohon mendapat langkah berikutnya (ambil sampel pasien, bawa ke UDD),
+ * dan pendonor yang cocok diberi notifikasi: golongan darah sama, siap dihubungi, dan sudah lewat 60 hari sejak donor terakhir.
+ */
+export async function approveRequest(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = z.string().uuid().safeParse(str(fd, "id"));
+  if (!id.success) go(BACK, "error", "Permintaan tidak ditemukan.");
+
+  const req = await prisma.bloodRequest.findUnique({
+    where: { id: id.data! },
+    select: { id: true, requesterId: true, bloodType: true, unitsNeeded: true, neededBy: true, status: true },
+  });
+  if (!req) go(BACK, "error", "Permintaan tidak ditemukan.");
+  const r = req!;
+  if (r.status !== "PENDING") go(BACK, "error", "Permintaan ini sudah diproses.");
+
+  const cutoff = addDays(parseDay(todayWib())!, -MIN_INTERVAL_DAYS);
+  const donors = await prisma.donorProfile.findMany({
+    where: {
+      bloodType: r.bloodType,
+      isAvailable: true,
+      userId: { not: r.requesterId },
+      user: { status: "ACTIVE", role: "USER" },
+      OR: [{ lastDonationDate: null }, { lastDonationDate: { lte: cutoff } }],
+    },
+    select: { userId: true },
+  });
+
+  const blood = BLOOD_LABEL[r.bloodType];
+  const deadline = r.neededBy ? ` Dibutuhkan sebelum ${fmtDate(r.neededBy)}.` : "";
+  try {
+    await prisma.$transaction(async (tx) => {
+      // status diperiksa di query yang sama, jadi dua Admin menekan bersamaan tidak mengirim notifikasi ganda
+      const claimed = await tx.bloodRequest.updateMany({ where: { id: r.id, status: "PENDING" }, data: { status: "APPROVED" } });
+      if (claimed.count === 0) throw new Stop("Permintaan ini sudah diproses.");
+
+      await tx.notification.create({
+        data: {
+          userId: r.requesterId, type: "BLOOD_REQUEST", title: "Permintaan darah disetujui",
+          body: `Berkas permintaan darahmu sudah diverifikasi dan disetujui. Langkah berikutnya: minta perawat atau lab rumah sakit mengambil sampel darah pasien, lalu bawa sampel itu bersama surat permintaan asli ke ${UDD_NAME}. Petugas UDD akan mencatat penerimaan sampelmu.`,
+          link: "/dashboard/permintaan",
+        },
+      });
+      if (donors.length > 0) {
+        await tx.notification.createMany({
+          data: donors.map((d) => ({
+            userId: d.userId, type: "BLOOD_REQUEST" as const, title: `Ada yang membutuhkan darah ${blood}`,
+            body: `${r.unitsNeeded} kantong darah ${blood} dibutuhkan di ${UDD_NAME}.${deadline} Kalau kamu bisa membantu, pilih tanggal donormu di halaman Permintaan Darah.`,
+            link: "/permintaan-darah",
+          })),
+        });
+      }
+      await tx.auditLog.create({ data: auditData(admin.id, "REQUEST_APPROVE", "blood_requests", r.id, { notified: donors.length }) });
+    });
+  } catch (e) {
+    if (e instanceof Stop) go(BACK, "error", e.message);
+    throw e;
+  }
+
+  revalidatePath("/admin", "layout");
+  revalidatePath("/permintaan-darah");
+  revalidatePath("/", "layout");
+  go(BACK, "ok", `Permintaan disetujui dan diumumkan. ${donors.length} pendonor yang cocok diberi tahu.`);
+}
+
+/** Admin menolak permintaan yang masih Pending (surat tidak jelas atau tidak sah). Alasan opsional dikirim ke pemohon. */
+export async function rejectRequest(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = z.string().uuid().safeParse(str(fd, "id"));
+  if (!id.success) go(BACK, "error", "Permintaan tidak ditemukan.");
+  const reason = z.string().max(300, "Alasan maksimal 300 karakter.").safeParse(str(fd, "reason"));
+  if (!reason.success) go(BACK, "error", reason.error.issues[0]!.message);
+  const why = reason.data ?? "";
+
+  const req = await prisma.bloodRequest.findUnique({ where: { id: id.data! }, select: { id: true, requesterId: true } });
+  if (!req) go(BACK, "error", "Permintaan tidak ditemukan.");
+  const r = req!;
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const claimed = await tx.bloodRequest.updateMany({ where: { id: r.id, status: "PENDING" }, data: { status: "REJECTED" } });
+      if (claimed.count === 0) throw new Stop("Permintaan ini sudah diproses.");
+      await tx.notification.create({
+        data: {
+          userId: r.requesterId, type: "BLOOD_REQUEST", title: "Permintaan darah ditolak",
+          body: `Berkas permintaan darahmu belum bisa disetujui.${why ? ` Alasan: ${why}` : ""} Kamu bisa membuat permintaan baru dengan surat yang jelas.`,
+          link: "/dashboard/permintaan",
+        },
+      });
+      await tx.auditLog.create({ data: auditData(admin.id, "REQUEST_REJECT", "blood_requests", r.id, { hasReason: why.length > 0 }) });
+    });
+  } catch (e) {
+    if (e instanceof Stop) go(BACK, "error", e.message);
+    throw e;
+  }
+
+  revalidatePath("/admin", "layout");
+  revalidatePath("/permintaan-darah");
+  go(BACK, "ok", "Permintaan ditolak dan pemohon diberi tahu.");
 }
