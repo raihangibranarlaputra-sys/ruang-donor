@@ -55,7 +55,9 @@ export async function processResetRequest(_prev: ResetResult, fd: FormData): Pro
 
 export async function rejectResetRequest(fd: FormData) {
   const dev = await requireDeveloper();
-  const id = z.string().uuid().parse(str(fd, "id"));
+  const idP = z.string().uuid().safeParse(str(fd, "id"));
+  if (!idP.success) go("/developer/reset-password", "error", "Data tidak valid.");
+  const id = idP.data!;
   const note = str(fd, "note").slice(0, 300) || null;
   const done = await prisma.passwordResetRequest.updateMany({
     where: { id, status: "PENDING" },
