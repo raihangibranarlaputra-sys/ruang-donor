@@ -9,11 +9,26 @@ import { dayOf, fmtTimeRange, monthShort } from "@/lib/format";
 export const metadata: Metadata = { title: "Kegiatan Donor Darah" };
 export const dynamic = "force-dynamic";
 
-export default async function KegiatanPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
-  const { ok, error } = await searchParams;
+export default async function KegiatanPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; q?: string | string[] }> }) {
+  const { ok, error, q: qParam } = await searchParams;
+  // kata kunci pencarian: dirapikan dan dibatasi 80 karakter
+  const q = (Array.isArray(qParam) ? qParam[0] : qParam)?.trim().replace(/\s+/g, " ").slice(0, 80) ?? "";
   const user = await getCurrentUser();
   const events = await prisma.donationEvent.findMany({
-    where: { status: "PUBLISHED", endsAt: { gte: new Date() } },
+    where: {
+      status: "PUBLISHED",
+      endsAt: { gte: new Date() },
+      ...(q
+        ? {
+            OR: [
+              { title: { contains: q, mode: "insensitive" } },
+              { locationName: { contains: q, mode: "insensitive" } },
+              { address: { contains: q, mode: "insensitive" } },
+              { city: { contains: q, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+    },
     orderBy: { startsAt: "asc" },
     take: 20,
     include: {
@@ -32,11 +47,37 @@ export default async function KegiatanPage({ searchParams }: { searchParams: Pro
         </div>
       </section>
 
-      <h2 className="mb-4 mt-8 text-lg font-extrabold">Kegiatan Mendatang</h2>
+      <form action="/kegiatan" method="get" role="search" className="mt-6 flex flex-col gap-2 sm:flex-row">
+        <label htmlFor="q" className="sr-only">Cari kegiatan donor darah</label>
+        <input
+          id="q"
+          name="q"
+          type="search"
+          defaultValue={q}
+          maxLength={80}
+          placeholder="Cari nama kegiatan, lokasi, atau kota..."
+          className="input flex-1"
+        />
+        <button className="btn btn-primary"><Icon name="search" className="h-4 w-4" /> Cari</button>
+        {q && <Link href="/kegiatan" className="btn btn-outline">Reset</Link>}
+      </form>
+
+      <h2 className="mb-4 mt-8 text-lg font-extrabold">
+        {q ? `Hasil pencarian “${q}” (${events.length})` : "Kegiatan Mendatang"}
+      </h2>
       <Flash ok={ok} error={error} />
 
       {events.length === 0 ? (
-        <div className="card p-10 text-center text-sm text-muted">Belum ada kegiatan mendatang.</div>
+        <div className="card p-10 text-center text-sm text-muted">
+          {q ? (
+            <>
+              Tidak ada kegiatan yang cocok dengan “{q}”.{" "}
+              <Link href="/kegiatan" className="font-semibold text-brand-600 hover:underline">Lihat semua kegiatan</Link>
+            </>
+          ) : (
+            "Belum ada kegiatan mendatang."
+          )}
+        </div>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {events.map((e) => {
@@ -69,6 +110,8 @@ export default async function KegiatanPage({ searchParams }: { searchParams: Pro
                 <div className="mt-auto pt-4">
                   {!user ? (
                     <Link href="/masuk?next=/kegiatan" className="btn btn-outline w-full">Masuk untuk mendaftar</Link>
+                  ) : user.role !== "USER" ? (
+                    <p className="text-xs text-muted">Pendaftaran hanya untuk akun pendonor.</p>
                   ) : registered ? (
                     <>
                     <form action={cancelRegistration} className="flex items-center gap-2">
