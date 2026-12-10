@@ -196,6 +196,7 @@ export async function setRequestStatus(fd: FormData) {
   const status = statusP.data!;
    const req = await prisma.bloodRequest.findUniqueOrThrow({ where: { id } });
   // FULFILLED mengisi unitsFilled penuh; keluar dari FULFILLED harus mengembalikannya ke 0.
+  if (req.status === status) go("/admin/permintaan", "ok", "Status permintaan tidak berubah.");
   const unitsFilled = status === "FULFILLED" ? req.unitsNeeded : req.status === "FULFILLED" ? 0 : undefined;
   await prisma.$transaction([
     prisma.bloodRequest.update({
