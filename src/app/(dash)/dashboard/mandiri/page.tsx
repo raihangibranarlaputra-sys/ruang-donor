@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { Flash } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
+import { BLOOD_LABEL } from "@/lib/blood";
 import { bookSelfDonation, cancelSelfDonation } from "@/app/_actions/mandiri";
 import { MAX_AHEAD_DAYS, MIN_INTERVAL_DAYS, addDays, dayString, mandiriQrPayload, nextEligibleDay, parseDay, todayWib } from "@/lib/self-donation";
 
@@ -21,7 +22,7 @@ export default async function MandiriPage({ searchParams }: { searchParams: Prom
     prisma.hospital.findMany({ orderBy: [{ city: "asc" }, { name: "asc" }], select: { id: true, name: true, city: true } }),
     prisma.selfDonation.findMany({
       where: { userId: user.id }, orderBy: { plannedFor: "desc" }, take: 20,
-      select: { id: true, plannedFor: true, status: true, qrToken: true, queueNumber: true, hospital: { select: { name: true } } },
+      select: { id: true, plannedFor: true, status: true, qrToken: true, queueNumber: true, hospital: { select: { name: true } }, request: { select: { bloodType: true } } },
     }),
   ]);
 
@@ -47,6 +48,7 @@ export default async function MandiriPage({ searchParams }: { searchParams: Prom
         <section className="card mb-6 space-y-3 p-6">
           <h2 className="text-lg font-extrabold">Jadwal aktifmu</h2>
           <p className="text-sm">{active.hospital.name} • {fmtDate(active.plannedFor)}</p>
+          {active.request && <p className="text-sm font-semibold text-brand-700">Donor ini untuk permintaan darah {BLOOD_LABEL[active.request.bloodType]}.</p>}
           {active.status === "SCHEDULED" ? (
             <p className="text-sm text-muted">Tunjukkan QR ini ke petugas di lokasi pada tanggal jadwalmu. QR hanya berlaku pada tanggal itu.</p>
           ) : (
@@ -97,7 +99,10 @@ export default async function MandiriPage({ searchParams }: { searchParams: Prom
             {mine.map((r) => (
               <tr key={r.id}>
                 <td className="px-4 py-3 font-semibold">{fmtDate(r.plannedFor)}</td>
-                <td className="px-4 py-3">{r.hospital.name}</td>
+                <td className="px-4 py-3">
+                  {r.hospital.name}
+                  {r.request && <span className="block text-xs text-muted">Untuk permintaan darah {BLOOD_LABEL[r.request.bloodType]}</span>}
+                </td>
                 <td className="px-4 py-3">
                   {(r.status === "SCHEDULED" || r.status === "CHECKED_IN") && r.plannedFor < today ? "Terlewat" : LABEL[r.status]}
                   {r.status === "CHECKED_IN" && r.queueNumber ? ` (antrian ${r.queueNumber})` : ""}
