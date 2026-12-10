@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, requireAdmin, requireUser } from "@/lib/auth";
-import { DISTRICTS, STATUS_LABEL, isDistrict } from "@/lib/blood";
+import { DISTRICTS, isDistrict } from "@/lib/blood";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
 import { isLetterKeyOf } from "@/lib/files";
 import { readImage } from "@/lib/storage";
@@ -60,26 +60,6 @@ export async function createBloodRequest(fd: FormData) {
   revalidatePath("/permintaan-darah");
   revalidatePath("/admin", "layout");
   go("/permintaan-darah", "ok", "Permintaan darah berhasil dikirim dan menunggu verifikasi admin.");
-}
-
-/** Pendonor menawarkan bantuan untuk sebuah permintaan. */
-export async function offerHelp(fd: FormData) {
-  const user = await requireUser();
-  if (user.role !== "USER") go("/permintaan-darah", "error", "Hanya akun pendonor yang dapat menawarkan bantuan.");
-  const profile = await prisma.donorProfile.findUnique({ where: { userId: user.id } });
-  if (!profile) go("/dashboard/profil", "error", "Lengkapi profil pendonor dulu untuk menawarkan bantuan.");
-  const requestId = z.string().uuid().safeParse(str(fd, "requestId"));
-  if (!requestId.success) go("/permintaan-darah", "error", "Permintaan darah tidak ditemukan.");
-  const request = await prisma.bloodRequest.findUnique({ where: { id: requestId.data }, select: { requesterId: true, status: true } });
-  if (!request || !["PENDING", "APPROVED"].includes(request.status)) go("/permintaan-darah", "error", "Permintaan darah ini sudah tidak membutuhkan bantuan.");
-  if (request!.requesterId === user.id) go("/permintaan-darah", "error", "Kamu tidak bisa menawarkan bantuan untuk permintaanmu sendiri.");
-  await prisma.bloodRequestResponse.upsert({
-    where: { requestId_donorId: { requestId: requestId.data!, donorId: user.id } },
-    update: {},
-    create: { requestId: requestId.data!, donorId: user.id },
-  });
-  revalidatePath("/permintaan-darah");
-  go("/permintaan-darah", "ok", "Terima kasih! Tawaran bantuanmu sudah dicatat.");
 }
 
 /** Pemohon membatalkan permintaannya sendiri, hanya selama masih Pending atau Disetujui. */
@@ -194,33 +174,6 @@ export async function saveDonorProfile(fd: FormData) {
 }
 
 // ───────────────────────── Admin ─────────────────────────
-export async function setRequestStatus(fd: FormData) {
-  const admin = await requireAdmin();
-  const idP = z.string().uuid().safeParse(str(fd, "id"));
-  if (!idP.success) go("/admin/permintaan", "error", "Data tidak valid.");
-  const id = idP.data!;
-  const statusP = z.enum(["PENDING", "APPROVED", "FULFILLED", "REJECTED", "CANCELLED"]).safeParse(str(fd, "status"));
-  if (!statusP.success) go("/admin/permintaan", "error", "Status tidak valid.");
-  const status = statusP.data!;
-   const req = await prisma.bloodRequest.findUniqueOrThrow({ where: { id } });
-  // FULFILLED mengisi unitsFilled penuh; keluar dari FULFILLED harus mengembalikannya ke 0.
-  if (req.status === status) go("/admin/permintaan", "ok", "Status permintaan tidak berubah.");
-  const unitsFilled = status === "FULFILLED" ? req.unitsNeeded : req.status === "FULFILLED" ? 0 : undefined;
-  await prisma.$transaction([
-    prisma.bloodRequest.update({
-      where: { id },
-      data: { status, ...(unitsFilled !== undefined ? { unitsFilled } : {}) },
-    }),
-    prisma.notification.create({
-      data: { userId: req.requesterId, type: "BLOOD_REQUEST", title: "Status permintaan darah diperbarui", body: `Permintaanmu kini berstatus ${STATUS_LABEL[status]}.`, link: "/dashboard/permintaan" },
-    }),
-    prisma.auditLog.create({ data: { actorId: admin.id, action: "REQUEST_STATUS", entity: "blood_requests", entityId: id, metadata: { from: req.status, to: status } } }),
-  ]);
-  revalidatePath("/admin", "layout");
-  revalidatePath("/permintaan-darah");
-  go("/admin/permintaan", "ok", "Status permintaan diperbarui.");
-}
-
 const eventSchema = z.object({
   title: z.string().min(5, "Judul minimal 5 karakter").max(200),
   organizer: z.string().max(150).optional(),
