@@ -71,7 +71,8 @@ enum UrgencyLevel {
 enum RequestStatus {
   PENDING
   APPROVED
-  FULFILLED
+  FULFILLED // kantong terpenuhi
+  READY     // darah siap diambil di UDD
   REJECTED
   CANCELLED
 }
@@ -156,6 +157,8 @@ model User {
   selfDonations         SelfDonation[]         @relation("SelfDonationOwner")
   checkedInSelfDonations SelfDonation[]        @relation("SelfDonationCheckin")
   examinedSelfDonations  SelfDonation[]        @relation("SelfDonationExam")
+  receivedRequestSamples BloodRequest[]        @relation("RequestSampleReceiver")
+  readiedRequests        BloodRequest[]        @relation("RequestReadyMarker")
 
   @@index([role])
   @@index([status])
@@ -225,13 +228,22 @@ model BloodRequest {
   contactPhone String        @map("contact_phone") @db.VarChar(20)
   neededBy     DateTime?     @map("needed_by") @db.Timestamptz(6)
   notes        String?
+  letterKey          String?   @map("letter_key") @db.VarChar(200) // foto surat permintaan (privat)
+  treatingHospital   String?   @map("treating_hospital") @db.VarChar(200) // RS tempat pasien dirawat (info saja)
+  sampleReceivedAt   DateTime? @map("sample_received_at") @db.Timestamptz(6) // sampel pasien diterima UDD
+  sampleReceivedById String?   @map("sample_received_by_id") @db.Uuid
+  readyAt            DateTime? @map("ready_at") @db.Timestamptz(6) // darah dinyatakan siap diambil
+  readyById          String?   @map("ready_by_id") @db.Uuid
   createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  requester User                   @relation("RequestOwner", fields: [requesterId], references: [id], onDelete: Restrict)
-  hospital  Hospital               @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
-  responses BloodRequestResponse[]
-  donations Donation[]
+  requester        User                   @relation("RequestOwner", fields: [requesterId], references: [id], onDelete: Restrict)
+  hospital         Hospital               @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  sampleReceivedBy User?                  @relation("RequestSampleReceiver", fields: [sampleReceivedById], references: [id], onDelete: SetNull)
+  readyBy          User?                  @relation("RequestReadyMarker", fields: [readyById], references: [id], onDelete: SetNull)
+  responses        BloodRequestResponse[]
+  donations        Donation[]
+  selfDonations    SelfDonation[]
 
   @@index([status, createdAt(sort: Desc)])
   @@index([bloodType, status])
@@ -355,12 +367,14 @@ model SelfDonation {
   examinedAt    DateTime?       @map("examined_at") @db.Timestamptz(6) // diperiksa Medis (selesai / ditunda)
   examinedById  String?         @map("examined_by_id") @db.Uuid
   donationId String?            @unique @map("donation_id") @db.Uuid // terisi saat selesai: 1 jadwal = maks. 1 donor
+  requestId  String?            @map("request_id") @db.Uuid // terisi kalau jadwal ini untuk permintaan darah; kosong = donor mandiri biasa
   createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user        User      @relation("SelfDonationOwner", fields: [userId], references: [id], onDelete: Cascade)
   hospital    Hospital  @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
   donation    Donation? @relation(fields: [donationId], references: [id], onDelete: SetNull)
+  request     BloodRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
   checkedInBy User?     @relation("SelfDonationCheckin", fields: [checkedInById], references: [id], onDelete: SetNull)
   examinedBy  User?     @relation("SelfDonationExam", fields: [examinedById], references: [id], onDelete: SetNull)
 
@@ -369,6 +383,7 @@ model SelfDonation {
   @@index([userId, status])
   @@index([hospitalId, plannedFor])
   @@index([status, plannedFor])
+  @@index([requestId])
   @@map("self_donations")
 }
 
