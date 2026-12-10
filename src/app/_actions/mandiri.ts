@@ -187,7 +187,12 @@ export async function completeSelfDonation(fd: FormData) {
 
   const sd = await prisma.selfDonation.findUnique({
     where: { id: id.data! },
-    select: { id: true, userId: true, hospitalId: true, status: true, hospital: { select: { name: true } }, user: { select: { donorProfile: { select: { id: true, lastDonationDate: true } } } } },
+    select: {
+      id: true, userId: true, hospitalId: true, status: true, requestId: true,
+      request: { select: { requesterId: true, unitsNeeded: true } },
+      hospital: { select: { name: true } },
+      user: { select: { donorProfile: { select: { id: true, lastDonationDate: true } } } },
+    },
   });
   if (!sd) go(MEDIS, "error", "Jadwal tidak ditemukan.");
   if (sd!.status === "SCHEDULED") go(MEDIS, "error", "Pendonor ini belum didaftarkan Staff (belum punya nomor antrian).");
@@ -205,22 +210,69 @@ export async function completeSelfDonation(fd: FormData) {
       where: { id: sd!.id, status: "CHECKED_IN" },
       data: { status: "COMPLETED", examinedAt: now, examinedById: medic.id },
     });
-    if (claim.count === 0) return false;
+    if (claim.count === 0) return null;
+
+    // Jadwal untuk permintaan darah: ambil satu "kursi" kantong secara atomik. Kalau permintaan sudah penuh atau
+    // tidak lagi Disetujui, donornya tetap sah dan dicatat sebagai donor mandiri biasa.
+    let linkedRequestId: string | null = null;
+    if (sd!.requestId && sd!.request) {
+      const slot = await tx.bloodRequest.updateMany({
+        where: { id: sd!.requestId, status: "APPROVED", unitsFilled: { lt: sd!.request.unitsNeeded } },
+        data: { unitsFilled: { increment: 1 } },
+      });
+      if (slot.count > 0) linkedRequestId = sd!.requestId;
+    }
+
     const donation = await tx.donation.create({
-      data: { donorId: profile!.id, hospitalId: sd!.hospitalId, verifiedById: medic.id, donatedAt: now, units: 1, status: "COMPLETED" },
+      data: { donorId: profile!.id, hospitalId: sd!.hospitalId, verifiedById: medic.id, donatedAt: now, units: 1, status: "COMPLETED", ...(linkedRequestId ? { requestId: linkedRequestId } : {}) },
     });
     await tx.selfDonation.update({ where: { id: sd!.id }, data: { donationId: donation.id } });
     await tx.donorProfile.update({ where: { id: profile!.id }, data: { lastDonationDate: now } });
     await tx.notification.create({
-      data: { userId: sd!.userId, type: "DONATION", title: "Donor darahmu selesai", body: `Terima kasih sudah donor di ${sd!.hospital.name}. Riwayat dan badge sudah diperbarui.`, link: "/dashboard/pencapaian" },
+      data: {
+        userId: sd!.userId, type: "DONATION", title: "Donor darahmu selesai",
+        body: linkedRequestId
+          ? `Terima kasih sudah donor di ${sd!.hospital.name} untuk permintaan darah. Riwayat dan badge sudah diperbarui.`
+          : `Terima kasih sudah donor di ${sd!.hospital.name}. Riwayat dan badge sudah diperbarui.`,
+        link: "/dashboard/pencapaian",
+      },
     });
-    await tx.auditLog.create({ data: auditData(medic.id, "SELF_DONATION_COMPLETED", "donations", donation.id, { selfDonationId: sd!.id }) });
-    return true;
+    await tx.auditLog.create({ data: auditData(medic.id, "SELF_DONATION_COMPLETED", "donations", donation.id, { selfDonationId: sd!.id, requestId: linkedRequestId }) });
+
+    // kantong penuh: status permintaan otomatis "Kantong terpenuhi" dan pemohon diberi tahu
+    let fulfilled = false;
+    if (linkedRequestId) {
+      const cur = await tx.bloodRequest.findUniqueOrThrow({ where: { id: linkedRequestId }, select: { requesterId: true, unitsFilled: true, unitsNeeded: true, sampleReceivedAt: true } });
+      if (cur.unitsFilled >= cur.unitsNeeded) {
+        const upd = await tx.bloodRequest.updateMany({ where: { id: linkedRequestId, status: "APPROVED" }, data: { status: "FULFILLED" } });
+        if (upd.count > 0) {
+          fulfilled = true;
+          await tx.notification.create({
+            data: {
+              userId: cur.requesterId, type: "BLOOD_REQUEST", title: "Kantong darah terpenuhi",
+              body: cur.sampleReceivedAt
+                ? `Donor untuk permintaanmu sudah mencukupi. UDD akan menguji kecocokan darahnya, lalu mengabarimu saat darah siap diambil.`
+                : `Donor untuk permintaanmu sudah mencukupi. Segera bawa sampel darah pasien dan surat asli ke ${UDD_NAME} supaya darahnya bisa diuji.`,
+              link: "/dashboard/permintaan",
+            },
+          });
+          await tx.auditLog.create({ data: auditData(medic.id, "REQUEST_STATUS", "blood_requests", linkedRequestId, { from: "APPROVED", to: "FULFILLED" }) });
+        }
+      }
+    }
+    return { linked: linkedRequestId !== null, fulfilled };
   });
   if (!done) go(MEDIS, "error", "Jadwal ini sudah selesai, ditunda, atau dibatalkan.");
   refresh();
   revalidatePath("/", "layout");
-  go(MEDIS, "ok", "Donor dinyatakan selesai. Riwayat, leaderboard, dan badge pendonor sudah diperbarui.");
+  revalidatePath("/admin", "layout");
+  revalidatePath("/permintaan-darah");
+  const d = done!;
+  go(MEDIS, "ok", d.fulfilled
+    ? "Donor dicatat untuk permintaan darah. Semua kantong terpenuhi, pemohon diberi tahu."
+    : d.linked
+      ? "Donor dicatat untuk permintaan darah. Kantong terisi bertambah satu."
+      : "Donor dinyatakan selesai. Riwayat, leaderboard, dan badge pendonor sudah diperbarui.");
 }
 
 /** Petugas medis menunda donor: pemeriksaan menyatakan pendonor belum layak hari ini. Tidak menambah donasi. */
