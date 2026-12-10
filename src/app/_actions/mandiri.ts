@@ -37,12 +37,16 @@ export async function bookSelfDonation(fd: FormData) {
   const hospital = await prisma.hospital.findUnique({ where: { id: hospitalId.data! }, select: { id: true, name: true } });
   if (!hospital) go(BACK, "error", "Lokasi donor tidak ditemukan.");
 
-  // satu jadwal aktif per orang (jadwal yang tanggalnya sudah lewat tidak dihitung)
-  const active = await prisma.selfDonation.count({ where: { userId: user.id, status: { in: ["SCHEDULED", "CHECKED_IN"] }, plannedFor: { gte: today } } });
-  if (active > 0) go(BACK, "error", "Kamu masih punya jadwal aktif. Batalkan dulu kalau mau mengganti.");
-
-  const created = await prisma.selfDonation.create({ data: { userId: user.id, hospitalId: hospital!.id, plannedFor: day!, qrToken: newMandiriToken() } });
-  await prisma.auditLog.create({ data: auditData(user.id, "SELF_DONATION_BOOKED", "self_donations", created.id, { hospitalId: hospital!.id }) });
+  // satu jadwal aktif per orang (jadwal yang tanggalnya sudah lewat tidak dihitung).
+  // Kunci per pengguna: dua klik "Buat Jadwal" bersamaan tidak bisa sama-sama lolos pengecekan ini.
+  const created = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${user.id}))`;
+    const active = await tx.selfDonation.count({ where: { userId: user.id, status: { in: ["SCHEDULED", "CHECKED_IN"] }, plannedFor: { gte: today } } });
+    if (active > 0) return null;
+    return tx.selfDonation.create({ data: { userId: user.id, hospitalId: hospital!.id, plannedFor: day!, qrToken: newMandiriToken() } });
+  });
+  if (!created) go(BACK, "error", "Kamu masih punya jadwal aktif. Batalkan dulu kalau mau mengganti.");
+  await prisma.auditLog.create({ data: auditData(user.id, "SELF_DONATION_BOOKED", "self_donations", created!.id, { hospitalId: hospital!.id }) });
   refresh();
   go(BACK, "ok", `Jadwal dibuat: ${hospital!.name}, ${fmtDay(day!)}. Tunjukkan QR di bawah ke petugas saat datang.`);
 }
