@@ -19,7 +19,7 @@ function refresh() {
 
 /** Pendonor membuat jadwal donor mandiri: pilih fasilitas dan tanggal. QR dibuat otomatis. */
 export async function bookSelfDonation(fd: FormData) {
-  const user = await requireRole("USER", "ADMIN");
+  const user = await requireRole("USER");
   const hospitalId = z.string().uuid().safeParse(str(fd, "hospitalId"));
   if (!hospitalId.success) go(BACK, "error", "Pilih lokasi donor dulu.");
   const day = parseDay(str(fd, "plannedFor"));
@@ -53,7 +53,7 @@ export async function bookSelfDonation(fd: FormData) {
 
 /** Pendonor membatalkan jadwalnya sendiri (hanya yang belum didaftarkan Staff). */
 export async function cancelSelfDonation(fd: FormData) {
-  const user = await requireRole("USER", "ADMIN");
+  const user = await requireRole("USER");
   const id = z.string().uuid().safeParse(str(fd, "id"));
   if (!id.success) go(BACK, "error", "Jadwal tidak ditemukan.");
   const res = await prisma.selfDonation.updateMany({

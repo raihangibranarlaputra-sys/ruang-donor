@@ -57,6 +57,7 @@ export async function createBloodRequest(fd: FormData) {
 /** Pendonor menawarkan bantuan untuk sebuah permintaan. */
 export async function offerHelp(fd: FormData) {
   const user = await requireUser();
+  if (user.role !== "USER") go("/permintaan-darah", "error", "Hanya akun pendonor yang dapat menawarkan bantuan.");
   const profile = await prisma.donorProfile.findUnique({ where: { userId: user.id } });
   if (!profile) go("/dashboard/profil", "error", "Lengkapi profil pendonor dulu untuk menawarkan bantuan.");
   const requestId = z.string().uuid().safeParse(str(fd, "requestId"));
@@ -96,7 +97,7 @@ export async function registerForEvent(fd: FormData) {
   const user = await getCurrentUser();
   if (!user) redirect("/masuk?next=/kegiatan");
   if (user.mustChangePassword) redirect("/ganti-password");
-  if (user.role !== "USER" && user.role !== "ADMIN") go("/kegiatan", "error", "Akun petugas tidak dapat mendaftar sebagai peserta donor.");
+  if (user.role !== "USER") go("/kegiatan", "error", "Akun admin dan petugas tidak dapat mendaftar sebagai peserta donor.");
   const parsedId = z.string().uuid().safeParse(str(fd, "eventId"));
   if (!parsedId.success) go("/kegiatan", "error", "Kegiatan tidak tersedia.");
   const eventId = parsedId.data!;
@@ -156,6 +157,7 @@ const profileSchema = z.object({
 
 export async function saveDonorProfile(fd: FormData) {
   const user = await requireUser();
+  if (user.role !== "USER") go("/", "error", "Hanya akun pendonor yang dapat mengisi profil pendonor.");
   const parsed = profileSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) go("/dashboard/profil", "error", parsed.error.issues[0]!.message);
   const d = parsed.data!;
