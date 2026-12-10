@@ -69,6 +69,8 @@ export default async function KegiatanPage({ searchParams }: { searchParams: Pro
                 <div className="mt-auto pt-4">
                   {!user ? (
                     <Link href="/masuk?next=/kegiatan" className="btn btn-outline w-full">Masuk untuk mendaftar</Link>
+                  ) : user.role !== "USER" ? (
+                    <p className="text-xs text-muted">Pendaftaran hanya untuk akun pendonor.</p>
                   ) : registered ? (
                     <>
                     <form action={cancelRegistration} className="flex items-center gap-2">

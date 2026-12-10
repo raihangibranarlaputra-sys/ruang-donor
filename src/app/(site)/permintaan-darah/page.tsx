@@ -45,7 +45,7 @@ export default async function PermintaanDarahPage({ searchParams }: { searchPara
 
         <section className="card p-5">
           <SectionHead title="Permintaan Terbaru" />
-          {user && <p className="mb-3 text-xs text-muted">Dengan menekan &quot;Saya bisa bantu&quot;, nama, golongan darah, dan nomor HP-mu dapat dilihat Admin untuk menghubungkanmu dengan pemohon.</p>}
+          {user?.role === "USER" && <p className="mb-3 text-xs text-muted">Dengan menekan &quot;Saya bisa bantu&quot;, nama, golongan darah, dan nomor HP-mu dapat dilihat Admin untuk menghubungkanmu dengan pemohon.</p>}
           <nav aria-label="Filter golongan darah" className="mb-3 flex flex-wrap gap-2">
             {[undefined, ...BLOOD_ORDER].map((t) => (
               <Link
@@ -75,7 +75,7 @@ export default async function PermintaanDarahPage({ searchParams }: { searchPara
                       </div>
                     </div>
                     <StatusBadge status={r.status} />
-                    {user && r.status !== "FULFILLED" && r.requesterId !== user.id && (
+                    {user && user.role === "USER" && r.status !== "FULFILLED" && r.requesterId !== user.id && (
                       alreadyOffered ? (
                         <span className="text-xs font-semibold text-emerald-700">Kamu sudah menawarkan</span>
                       ) : (
