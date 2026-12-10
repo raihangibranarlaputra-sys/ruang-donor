@@ -20,11 +20,11 @@ export async function GET() {
     orderBy: { createdAt: "desc" },
     include: {
       hospital: { select: { name: true } },
-      _count: { select: { responses: true } },
+      _count: { select: { selfDonations: true } },
     },
   });
 
-  const header = ["Tanggal", "Golongan Darah", "Rumah Sakit", "Urgensi", "Kantong Dibutuhkan", "Kantong Terpenuhi", "Jumlah Penawaran", "Status"];
+  const header = ["Tanggal", "Golongan Darah", "Lokasi", "Urgensi", "Kantong Dibutuhkan", "Kantong Terpenuhi", "Jadwal Donor", "Sampel", "Status"];
   const lines = rows.map((r) =>
     [
       r.createdAt.toISOString().slice(0, 10),
@@ -33,7 +33,8 @@ export async function GET() {
       URGENCY_LABEL[r.urgency],
       r.unitsNeeded,
       r.unitsFilled,
-      r._count.responses,
+      r._count.selfDonations,
+      r.sampleReceivedAt ? "Diterima" : "Belum",
       STATUS_LABEL[r.status],
     ].map(cell).join(","),
   );
