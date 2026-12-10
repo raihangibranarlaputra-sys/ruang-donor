@@ -20,7 +20,7 @@ export async function submitScreening(fd: FormData) {
   if (!regId.success) go("/dashboard/tiket", "error", "Pendaftaran tidak ditemukan.");
   const back = `/dashboard/tiket/${regId.data}`;
 
-  if (me.role !== "USER" && me.role !== "ADMIN") go("/dashboard/tiket", "error", "Akun petugas tidak mengisi screening.");
+  if (me.role !== "USER") go("/dashboard/tiket", "error", "Akun petugas tidak mengisi screening.");
 
   const reg = await prisma.eventRegistration.findFirst({
     where: { id: regId.data, userId: me.id },

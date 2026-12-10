@@ -12,16 +12,15 @@ const imgSrc = (v?: string | null) => (v?.startsWith("blob:") ? v : fileUrl(v));
 export function Logo({ light = false }: { light?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2 font-extrabold tracking-tight">
-      <svg viewBox="0 0 32 40" className="h-8 w-7" aria-hidden>
-        <defs>
-          <linearGradient id={light ? "lg-l" : "lg-d"} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor={light ? "#fff" : "#c4586c"} />
-            <stop offset="1" stopColor={light ? "#ecc0c9" : "#a50021"} />
-          </linearGradient>
-        </defs>
-        <path d="M16 2C16 2 3 17 3 26a13 13 0 0 0 26 0C29 17 16 2 16 2Z" fill={`url(#${light ? "lg-l" : "lg-d"})`} />
-        <path d="M14 19h4v4h4v4h-4v4h-4v-4h-4v-4h4z" fill={light ? "#750a1d" : "#fff"} />
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/logo.png"
+        alt=""
+        width={36}
+        height={36}
+        className={light ? "h-9 w-9 rounded-xl bg-white p-1" : "h-9 w-9"}
+        aria-hidden
+      />
       <span className={`text-[1.05rem] ${light ? "text-white" : "text-ink"}`}>
         Ruang <span className={light ? "text-brand-200" : "text-brand-600"}>Donor</span>
       </span>

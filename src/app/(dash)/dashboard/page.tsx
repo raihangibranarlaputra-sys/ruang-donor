@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { markNotificationsRead } from "@/app/actions";
 import { BloodBadge, Icon, SectionHead, Stat } from "@/components/ui";
 import { DONOR_INTERVAL_DAYS } from "@/lib/blood";
+import { todayWib } from "@/lib/self-donation";
 import { fmtDate, timeAgo } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -12,7 +13,8 @@ export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   const user = await requireUser();
-  const yearStart = new Date(new Date().getFullYear(), 0, 1);
+  // awal tahun menurut WIB, bukan zona waktu server
+  const yearStart = new Date(`${todayWib().slice(0, 4)}-01-01T00:00:00+07:00`);
 
   const [profile, notifications, tips] = await Promise.all([
     prisma.donorProfile.findUnique({ where: { userId: user.id } }),
@@ -44,7 +46,7 @@ export default async function DashboardPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-brand-100 to-brand-50 p-5">
           <div>
             <h2 className="font-extrabold">Jadi pendonor</h2>
-            <p className="text-sm text-muted">Lengkapi profil pendonor agar bisa ditemukan oleh mereka yang membutuhkan.</p>
+            <p className="text-sm text-muted">Lengkapi profil pendonor agar bisa ikut membantu saat ada permintaan darah.</p>
           </div>
           <Link href="/dashboard/profil" className="btn btn-primary">Lengkapi Profil</Link>
         </div>

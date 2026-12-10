@@ -1,8 +1,9 @@
 // Aturan dan pembantu untuk donor mandiri (datang sendiri ke UDD / rumah sakit).
 import { newTicketToken, type TicketState } from "@/lib/tickets";
+import { DONOR_INTERVAL_DAYS } from "@/lib/blood";
 
-/** Jarak minimal antar donor darah lengkap (aturan PMI): 60 hari. */
-export const MIN_INTERVAL_DAYS = 60;
+/** Jarak minimal antar donor darah lengkap. Satu angka untuk seluruh web (dashboard, screening, FAQ, donor mandiri). */
+export const MIN_INTERVAL_DAYS = DONOR_INTERVAL_DAYS;
 /** Jadwal hanya boleh dibuat sampai sekian hari ke depan. */
 export const MAX_AHEAD_DAYS = 30;
 

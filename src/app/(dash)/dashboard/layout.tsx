@@ -12,10 +12,10 @@ const ITEMS: NavItem[] = [
 ];
 
 export default async function DashLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireRole("USER", "ADMIN"); // petugas/Developer punya panel sendiri
+  const user = await requireRole("USER"); // Admin, petugas, dan Developer punya panel sendiri
   return (
     <div className="flex min-h-screen flex-col bg-brand-50/40 md:flex-row">
-      <SideNav items={ITEMS} user={{ name: user.name, avatarUrl: user.avatarUrl }} roleLabel={user.role === "ADMIN" ? "Administrator" : "Pendonor"} />
+      <SideNav items={ITEMS} user={{ name: user.name, avatarUrl: user.avatarUrl }} roleLabel="Pendonor" />
       <main className="flex-1 p-4 md:p-8">{children}</main>
     </div>
   );

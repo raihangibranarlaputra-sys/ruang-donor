@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 const LABEL = { SCHEDULED: "Terjadwal", CHECKED_IN: "Sudah didaftarkan", COMPLETED: "Selesai", DEFERRED: "Ditunda", CANCELLED: "Dibatalkan" } as const;
 
 export default async function MandiriPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
-  const user = await requireRole("USER", "ADMIN");
+  const user = await requireRole("USER");
   const { ok, error } = await searchParams;
   const [profile, hospitals, mine] = await Promise.all([
     prisma.donorProfile.findUnique({ where: { userId: user.id }, select: { lastDonationDate: true } }),

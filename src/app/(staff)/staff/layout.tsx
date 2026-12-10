@@ -4,6 +4,7 @@ import { requireStaff } from "@/lib/auth";
 const ITEMS: NavItem[] = [
   { href: "/staff", label: "Kegiatan Saya", icon: "scan", exact: true },
   { href: "/staff/mandiri", label: "Donor Mandiri", icon: "qr" },
+  { href: "/staff/profil", label: "Foto Profil", icon: "user" },
 ];
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {

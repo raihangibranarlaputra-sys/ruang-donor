@@ -57,6 +57,7 @@ export async function createBloodRequest(fd: FormData) {
 /** Pendonor menawarkan bantuan untuk sebuah permintaan. */
 export async function offerHelp(fd: FormData) {
   const user = await requireUser();
+  if (user.role !== "USER") go("/permintaan-darah", "error", "Hanya akun pendonor yang dapat menawarkan bantuan.");
   const profile = await prisma.donorProfile.findUnique({ where: { userId: user.id } });
   if (!profile) go("/dashboard/profil", "error", "Lengkapi profil pendonor dulu untuk menawarkan bantuan.");
   const requestId = z.string().uuid().safeParse(str(fd, "requestId"));
@@ -96,7 +97,7 @@ export async function registerForEvent(fd: FormData) {
   const user = await getCurrentUser();
   if (!user) redirect("/masuk?next=/kegiatan");
   if (user.mustChangePassword) redirect("/ganti-password");
-  if (user.role !== "USER" && user.role !== "ADMIN") go("/kegiatan", "error", "Akun petugas tidak dapat mendaftar sebagai peserta donor.");
+  if (user.role !== "USER") go("/kegiatan", "error", "Akun admin dan petugas tidak dapat mendaftar sebagai peserta donor.");
   const parsedId = z.string().uuid().safeParse(str(fd, "eventId"));
   if (!parsedId.success) go("/kegiatan", "error", "Kegiatan tidak tersedia.");
   const eventId = parsedId.data!;
@@ -156,6 +157,7 @@ const profileSchema = z.object({
 
 export async function saveDonorProfile(fd: FormData) {
   const user = await requireUser();
+  if (user.role !== "USER") go("/", "error", "Hanya akun pendonor yang dapat mengisi profil pendonor.");
   const parsed = profileSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) go("/dashboard/profil", "error", parsed.error.issues[0]!.message);
   const d = parsed.data!;
@@ -186,10 +188,15 @@ export async function saveDonorProfile(fd: FormData) {
 // ───────────────────────── Admin ─────────────────────────
 export async function setRequestStatus(fd: FormData) {
   const admin = await requireAdmin();
-  const id = z.string().uuid().parse(str(fd, "id"));
-  const status = z.enum(["PENDING", "APPROVED", "FULFILLED", "REJECTED", "CANCELLED"]).parse(str(fd, "status"));
+  const idP = z.string().uuid().safeParse(str(fd, "id"));
+  if (!idP.success) go("/admin/permintaan", "error", "Data tidak valid.");
+  const id = idP.data!;
+  const statusP = z.enum(["PENDING", "APPROVED", "FULFILLED", "REJECTED", "CANCELLED"]).safeParse(str(fd, "status"));
+  if (!statusP.success) go("/admin/permintaan", "error", "Status tidak valid.");
+  const status = statusP.data!;
    const req = await prisma.bloodRequest.findUniqueOrThrow({ where: { id } });
   // FULFILLED mengisi unitsFilled penuh; keluar dari FULFILLED harus mengembalikannya ke 0.
+  if (req.status === status) go("/admin/permintaan", "ok", "Status permintaan tidak berubah.");
   const unitsFilled = status === "FULFILLED" ? req.unitsNeeded : req.status === "FULFILLED" ? 0 : undefined;
   await prisma.$transaction([
     prisma.bloodRequest.update({
@@ -254,8 +261,12 @@ export async function createEvent(fd: FormData) {
 
 export async function setEventStatus(fd: FormData) {
   const admin = await requireAdmin();
-  const id = z.string().uuid().parse(str(fd, "id"));
-  const status = z.enum(["PUBLISHED", "CANCELLED", "FINISHED"]).parse(str(fd, "status"));
+  const idP = z.string().uuid().safeParse(str(fd, "id"));
+  if (!idP.success) go("/admin/kegiatan", "error", "Data tidak valid.");
+  const id = idP.data!;
+  const statusP = z.enum(["PUBLISHED", "CANCELLED", "FINISHED"]).safeParse(str(fd, "status"));
+  if (!statusP.success) go("/admin/kegiatan", "error", "Status tidak valid.");
+  const status = statusP.data!;
   await prisma.donationEvent.update({ where: { id }, data: { status } });
   await prisma.auditLog.create({ data: { actorId: admin.id, action: "EVENT_STATUS", entity: "donation_events", entityId: id, metadata: { status } } });
   revalidatePath("/kegiatan");
@@ -265,8 +276,12 @@ export async function setEventStatus(fd: FormData) {
 
 export async function setUserStatus(fd: FormData) {
   const admin = await requireAdmin();
-  const id = z.string().uuid().parse(str(fd, "id"));
-  const status = z.enum(["ACTIVE", "SUSPENDED"]).parse(str(fd, "status"));
+  const idP = z.string().uuid().safeParse(str(fd, "id"));
+  if (!idP.success) go("/admin/pengguna", "error", "Data tidak valid.");
+  const id = idP.data!;
+  const statusP = z.enum(["ACTIVE", "SUSPENDED"]).safeParse(str(fd, "status"));
+  if (!statusP.success) go("/admin/pengguna", "error", "Status tidak valid.");
+  const status = statusP.data!;
   if (id === admin.id) go("/admin/pengguna", "error", "Kamu tidak bisa menonaktifkan akunmu sendiri.");
   const target = await prisma.user.findUnique({ where: { id }, select: { role: true } });
   if (!target || !["USER", "STAFF", "MEDIC"].includes(target.role)) go("/admin/pengguna", "error", "Admin hanya dapat mengelola akun pengguna, staff, dan petugas medis.");
@@ -279,7 +294,9 @@ export async function setUserStatus(fd: FormData) {
 
 export async function verifyDonor(fd: FormData) {
   const admin = await requireAdmin();
-  const id = z.string().uuid().parse(str(fd, "id"));
+  const idP = z.string().uuid().safeParse(str(fd, "id"));
+  if (!idP.success) go("/admin/pengguna", "error", "Data tidak valid.");
+  const id = idP.data!;
   const verified = str(fd, "verified") === "1";
   await prisma.donorProfile.update({ where: { id }, data: { isVerified: verified } });
   await prisma.auditLog.create({ data: { actorId: admin.id, action: "DONOR_VERIFY", entity: "donor_profiles", entityId: id, metadata: { verified } } });
@@ -312,7 +329,9 @@ export async function createHealthTip(fd: FormData) {
 
 export async function setHealthTipActive(fd: FormData) {
   const admin = await requireAdmin();
-  const id = z.string().uuid().parse(str(fd, "id"));
+  const idP = z.string().uuid().safeParse(str(fd, "id"));
+  if (!idP.success) go("/admin/tips", "error", "Data tidak valid.");
+  const id = idP.data!;
   const isActive = str(fd, "active") === "1";
   await prisma.healthTip.update({ where: { id }, data: { isActive } });
   await prisma.auditLog.create({ data: { actorId: admin.id, action: "TIP_STATUS", entity: "health_tips", entityId: id, metadata: { isActive } } });

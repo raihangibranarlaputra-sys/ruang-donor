@@ -19,7 +19,7 @@ function refresh() {
 
 /** Pendonor membuat jadwal donor mandiri: pilih fasilitas dan tanggal. QR dibuat otomatis. */
 export async function bookSelfDonation(fd: FormData) {
-  const user = await requireRole("USER", "ADMIN");
+  const user = await requireRole("USER");
   const hospitalId = z.string().uuid().safeParse(str(fd, "hospitalId"));
   if (!hospitalId.success) go(BACK, "error", "Pilih lokasi donor dulu.");
   const day = parseDay(str(fd, "plannedFor"));
@@ -37,19 +37,23 @@ export async function bookSelfDonation(fd: FormData) {
   const hospital = await prisma.hospital.findUnique({ where: { id: hospitalId.data! }, select: { id: true, name: true } });
   if (!hospital) go(BACK, "error", "Lokasi donor tidak ditemukan.");
 
-  // satu jadwal aktif per orang (jadwal yang tanggalnya sudah lewat tidak dihitung)
-  const active = await prisma.selfDonation.count({ where: { userId: user.id, status: { in: ["SCHEDULED", "CHECKED_IN"] }, plannedFor: { gte: today } } });
-  if (active > 0) go(BACK, "error", "Kamu masih punya jadwal aktif. Batalkan dulu kalau mau mengganti.");
-
-  const created = await prisma.selfDonation.create({ data: { userId: user.id, hospitalId: hospital!.id, plannedFor: day!, qrToken: newMandiriToken() } });
-  await prisma.auditLog.create({ data: auditData(user.id, "SELF_DONATION_BOOKED", "self_donations", created.id, { hospitalId: hospital!.id }) });
+  // satu jadwal aktif per orang (jadwal yang tanggalnya sudah lewat tidak dihitung).
+  // Kunci per pengguna: dua klik "Buat Jadwal" bersamaan tidak bisa sama-sama lolos pengecekan ini.
+  const created = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${user.id}))`;
+    const active = await tx.selfDonation.count({ where: { userId: user.id, status: { in: ["SCHEDULED", "CHECKED_IN"] }, plannedFor: { gte: today } } });
+    if (active > 0) return null;
+    return tx.selfDonation.create({ data: { userId: user.id, hospitalId: hospital!.id, plannedFor: day!, qrToken: newMandiriToken() } });
+  });
+  if (!created) go(BACK, "error", "Kamu masih punya jadwal aktif. Batalkan dulu kalau mau mengganti.");
+  await prisma.auditLog.create({ data: auditData(user.id, "SELF_DONATION_BOOKED", "self_donations", created!.id, { hospitalId: hospital!.id }) });
   refresh();
   go(BACK, "ok", `Jadwal dibuat: ${hospital!.name}, ${fmtDay(day!)}. Tunjukkan QR di bawah ke petugas saat datang.`);
 }
 
 /** Pendonor membatalkan jadwalnya sendiri (hanya yang belum didaftarkan Staff). */
 export async function cancelSelfDonation(fd: FormData) {
-  const user = await requireRole("USER", "ADMIN");
+  const user = await requireRole("USER");
   const id = z.string().uuid().safeParse(str(fd, "id"));
   if (!id.success) go(BACK, "error", "Jadwal tidak ditemukan.");
   const res = await prisma.selfDonation.updateMany({

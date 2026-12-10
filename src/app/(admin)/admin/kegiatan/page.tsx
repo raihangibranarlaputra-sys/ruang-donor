@@ -35,7 +35,7 @@ export default async function AdminKegiatan({ searchParams }: { searchParams: Pr
           <div><label className="label" htmlFor="organizer">Penyelenggara</label><input id="organizer" name="organizer" className="input" placeholder="PMI Bandar Lampung" /></div>
           <div><label className="label" htmlFor="locationName">Lokasi</label><input id="locationName" name="locationName" required className="input" placeholder="Gedung PMI Lampung" /></div>
           <div><label className="label" htmlFor="address">Alamat (opsional)</label><input id="address" name="address" className="input" /></div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div><label className="label" htmlFor="startsAt">Mulai (WIB)</label><input id="startsAt" name="startsAt" type="datetime-local" required className="input" /></div>
             <div><label className="label" htmlFor="endsAt">Selesai (WIB)</label><input id="endsAt" name="endsAt" type="datetime-local" required className="input" /></div>
           </div>

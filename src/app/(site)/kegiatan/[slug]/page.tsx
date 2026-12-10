@@ -61,6 +61,8 @@ export default async function KegiatanDetail({ params }: { params: Promise<{ slu
               </p>
             ) : !user ? (
               <Link href={`/masuk?next=/kegiatan/${ev.slug}`} className="btn btn-outline w-full sm:w-auto">Masuk untuk mendaftar</Link>
+            ) : user.role !== "USER" ? (
+              <p className="text-sm text-muted">Pendaftaran hanya untuk akun pendonor.</p>
             ) : reg ? (
               <div className="space-y-2">
                 <form action={cancelRegistration} className="flex items-center gap-3">

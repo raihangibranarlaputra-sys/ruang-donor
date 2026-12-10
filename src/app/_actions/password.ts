@@ -26,7 +26,8 @@ const resetSchema = z.object({
  */
 export async function requestPasswordReset(fd: FormData) {
   const ip = ((await headers()).get("x-forwarded-for") ?? "lokal").split(",")[0]!.trim();
-  if (!hit(`reset:${ip}`, 5, 60 * 60 * 1000).ok) go("/lupa-password", "error", "Terlalu banyak permintaan. Coba lagi dalam 1 jam.");
+  // Batas global juga dipakai: IP berasal dari header yang bisa dipalsukan, dan daftar permintaan dibaca Developer satu per satu.
+  if (!hit(`reset:${ip}`, 5, 60 * 60 * 1000).ok || !hit("reset:all", 60, 60 * 60 * 1000).ok) go("/lupa-password", "error", "Terlalu banyak permintaan. Coba lagi dalam 1 jam.");
 
   const parsed = resetSchema.safeParse({ phone: str(fd, "phone"), fullName: str(fd, "fullName"), info: str(fd, "info") || undefined });
   if (!parsed.success) go("/lupa-password", "error", parsed.error.issues[0]!.message);
@@ -62,7 +63,8 @@ export async function changePassword(fd: FormData) {
   const d = parsed.data!;
 
   const ip = ((await headers()).get("x-forwarded-for") ?? "lokal").split(",")[0]!.trim();
-  if (!hit(`chpw:${me.id}:${ip}`, 8, 15 * 60 * 1000).ok) go("/ganti-password", "error", "Terlalu banyak percobaan. Coba lagi nanti.");
+  // Kunci per pengguna saja: IP berasal dari header yang bisa dipalsukan, jadi tidak boleh ikut menentukan batas.
+  if (!hit(`chpw:${me.id}`, 8, 15 * 60 * 1000).ok) go("/ganti-password", "error", "Terlalu banyak percobaan. Coba lagi nanti.");
 
   const row = await prisma.user.findUniqueOrThrow({ where: { id: me.id }, select: { passwordHash: true } });
   if (!(await verifyPassword(d.current, row.passwordHash))) go("/ganti-password", "error", "Password saat ini salah.");

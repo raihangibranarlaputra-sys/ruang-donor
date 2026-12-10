@@ -63,7 +63,9 @@ export async function assignToEvent(fd: FormData) {
 
 export async function removeAssignment(fd: FormData) {
   const admin = await requireAdmin();
-  const id = z.string().uuid().parse(str(fd, "id"));
+  const idP = z.string().uuid().safeParse(str(fd, "id"));
+  if (!idP.success) go("/admin/petugas", "error", "Data tidak valid.");
+  const id = idP.data!;
   await prisma.eventAssignment.deleteMany({ where: { id } });
   await prisma.auditLog.create({ data: auditData(admin.id, "EVENT_UNASSIGN", "event_assignments", id) });
   revalidatePath("/admin/petugas");

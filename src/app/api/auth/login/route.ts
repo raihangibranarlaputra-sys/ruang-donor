@@ -25,10 +25,13 @@ export async function POST(req: Request) {
   const { identifier, password } = parsed.data;
   const ip = (req.headers.get("x-forwarded-for") ?? "lokal").split(",")[0]!.trim();
   const key = `login:${ip}:${identifier.toLowerCase()}`;
+  // Header X-Forwarded-For bisa dipalsukan penyerang (ganti-ganti nilainya agar kunci di atas selalu baru).
+  // Batas kedua per akun tidak bergantung pada IP, jadi tebak-tebak password tetap dibatasi.
   const limit = hit(key, 8, 15 * 60 * 1000);
-  if (!limit.ok) {
+  const perAccount = hit(`login-acct:${identifier.toLowerCase()}`, 30, 15 * 60 * 1000);
+  if (!limit.ok || !perAccount.ok) {
     return NextResponse.json(
-      { error: `Terlalu banyak percobaan. Coba lagi dalam ${Math.ceil(limit.retryAfter / 60)} menit.` },
+      { error: `Terlalu banyak percobaan. Coba lagi dalam ${Math.ceil(Math.max(limit.retryAfter, perAccount.retryAfter) / 60)} menit.` },
       { status: 429 },
     );
   }
@@ -41,6 +44,7 @@ export async function POST(req: Request) {
   if (!user || !ok || user.status !== "ACTIVE") return NextResponse.json(BAD, { status: 401 });
 
   clearHits(key);
+  clearHits(`login-acct:${identifier.toLowerCase()}`);
   await createSession(user.id, { ip, userAgent: req.headers.get("user-agent") ?? undefined });
   return NextResponse.json({ user: { id: user.id, name: user.name, role: user.role, mustChangePassword: user.mustChangePassword } });
 }
