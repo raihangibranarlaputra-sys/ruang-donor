@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Tentang Kami" };
 
@@ -21,6 +22,7 @@ export default function TentangPage() {
       </section>
       <section id="faq">
         <h2 className="text-xl font-extrabold">FAQ</h2>
+        <p className="mt-1 text-sm text-muted">Daftar lengkap syarat dan mitos vs fakta ada di <Link href="/faq" className="font-semibold text-brand-700 underline">halaman FAQ Donor Darah</Link>.</p>
         <dl className="mt-3 space-y-4">
           {FAQ.map(([q, a]) => (
             <div key={q} className="card p-4"><dt className="font-bold">{q}</dt><dd className="mt-1 text-sm text-muted">{a}</dd></div>

@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui";
 const ITEMS = [
   { href: "/jadi-pendonor", icon: "drop", title: "Donor Darah", text: "Daftarkan dirimu sebagai pendonor dan siap membantu kapan saja." },
   { href: "/kegiatan", icon: "calendar", title: "Kegiatan Donor", text: "Ikuti kegiatan donor darah yang diadakan di sekitarmu." },
-  { href: "/tentang#faq", icon: "info", title: "Informasi Seputar Donor", text: "Pelajari syarat, manfaat, dan jawaban dari pertanyaan umum." },
+  { href: "/faq", icon: "info", title: "Informasi Seputar Donor", text: "Pelajari syarat, manfaat, dan jawaban dari pertanyaan umum." },
 ];
 
 export default function QuickAccess() {

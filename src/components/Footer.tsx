@@ -9,7 +9,7 @@ const MENU = [
 ];
 const HELP = [
   { href: "/tentang", label: "Tentang Kami" },
-  { href: "/tentang#faq", label: "FAQ" },
+  { href: "/faq", label: "FAQ" },
   { href: "/tentang#kontak", label: "Kontak" },
   { href: "/tentang#privasi", label: "Kebijakan Privasi" },
 ];
