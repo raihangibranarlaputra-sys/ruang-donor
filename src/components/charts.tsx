@@ -64,3 +64,38 @@ export function Donut({ data }: { data: { label: string; value: number }[] }) {
     </div>
   );
 }
+
+/** Grafik batang vertikal (SVG, dirender di server). */
+export function BarChart({ data, unit = "donor", label }: { data: { label: string; value: number }[]; unit?: string; label: string }) {
+  const W = 480, H = 200, P = { l: 30, r: 8, t: 16, b: 28 };
+  const max = Math.max(4, ...data.map((d) => d.value));
+  const slot = (W - P.l - P.r) / Math.max(1, data.length);
+  const bw = Math.min(28, slot * 0.6);
+  const y = (v: number) => P.t + (1 - v / max) * (H - P.t - P.b);
+  const ticks = [0, Math.round(max / 2), max];
+
+  return (
+    <figure>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${label}: ${data.map((d) => `${d.label} ${d.value} ${unit}`).join(", ")}`}>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke="#ecc0c9" strokeDasharray="3 4" />
+            <text x={P.l - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#5f6b82">{t}</text>
+          </g>
+        ))}
+        {data.map((d, i) => {
+          const cx = P.l + slot * i + slot / 2;
+          return (
+            <g key={d.label + i}>
+              <rect x={cx - bw / 2} y={y(d.value)} width={bw} height={Math.max(0, y(0) - y(d.value))} rx="3" fill="#8f0f25">
+                <title>{`${d.label}: ${d.value} ${unit}`}</title>
+              </rect>
+              {d.value > 0 && <text x={cx} y={y(d.value) - 4} textAnchor="middle" fontSize="10" fontWeight="600" fill="#5f6b82">{d.value}</text>}
+              <text x={cx} y={H - 8} textAnchor="middle" fontSize="11" fill="#5f6b82">{d.label}</text>
+            </g>
+          );
+        })}
+      </svg>
+    </figure>
+  );
+}
