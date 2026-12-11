@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { markNotificationsRead } from "@/app/actions";
 import { BloodBadge, Icon, SectionHead, Stat } from "@/components/ui";
 import { BarChart } from "@/components/charts";
-import { DONOR_INTERVAL_DAYS } from "@/lib/blood";
+import { DONOR_INTERVAL_DAYS, STATUS_LABEL } from "@/lib/blood";
 import { badgeProgress } from "@/lib/badges";
 import { countdownDonor, ensureDonorReminder } from "@/lib/pengingat";
 import { fmtDay, todayWib } from "@/lib/self-donation";
@@ -49,6 +49,9 @@ export default async function DashboardPage() {
     if (perBulan[m]) perBulan[m].value += 1;
   }
   const { earned, next, toNext } = badgeProgress(total);
+  // ringkasan permintaan darah yang kamu ajukan
+  const myRequests = await prisma.bloodRequest.groupBy({ by: ["status"], where: { requesterId: user.id }, _count: { _all: true } });
+  const requestTotal = myRequests.reduce((n, r) => n + r._count._all, 0);
   const wait = countdown?.daysLeft ?? 0;
   const statusText = !profile ? "Belum terdaftar" : !profile.isAvailable ? "Nonaktif" : wait > 0 ? `${wait} hari lagi` : "Siap donor";
   const unread = notifications.filter((n) => !n.isRead).length;
@@ -183,6 +186,20 @@ export default async function DashboardPage() {
                     </details>
                   </li>
                 ))}
+              </ul>
+            </section>
+          )}
+          {requestTotal > 0 && (
+            <section className="card p-5" aria-labelledby="ringkas-permintaan">
+              <SectionHead title="Permintaan Darah Saya" href="/dashboard/permintaan" />
+              <ul id="ringkas-permintaan" className="space-y-1.5 text-sm">
+                {myRequests.map((r) => (
+                  <li key={r.status} className="flex items-center justify-between">
+                    <span className="text-muted">{STATUS_LABEL[r.status]}</span>
+                    <span className="font-bold">{r._count._all}</span>
+                  </li>
+                ))}
+                <li className="flex items-center justify-between border-t border-brand-100 pt-1.5 font-semibold"><span>Total</span><span>{requestTotal}</span></li>
               </ul>
             </section>
           )}
