@@ -6,6 +6,7 @@ import { markNotificationsRead } from "@/app/actions";
 import { BloodBadge, Icon, SectionHead, Stat } from "@/components/ui";
 import { BarChart } from "@/components/charts";
 import { DONOR_INTERVAL_DAYS } from "@/lib/blood";
+import { badgeProgress } from "@/lib/badges";
 import { countdownDonor, ensureDonorReminder } from "@/lib/pengingat";
 import { fmtDay, todayWib } from "@/lib/self-donation";
 import { fmtDate, timeAgo } from "@/lib/format";
@@ -47,6 +48,7 @@ export default async function DashboardPage() {
     const m = Number(todayWib(d.donatedAt).slice(5, 7)) - 1;
     if (perBulan[m]) perBulan[m].value += 1;
   }
+  const { earned, next, toNext } = badgeProgress(total);
   const wait = countdown?.daysLeft ?? 0;
   const statusText = !profile ? "Belum terdaftar" : !profile.isAvailable ? "Nonaktif" : wait > 0 ? `${wait} hari lagi` : "Siap donor";
   const unread = notifications.filter((n) => !n.isRead).length;
@@ -104,6 +106,28 @@ export default async function DashboardPage() {
           )}
           {(!countdown || countdown.daysLeft === 0) && profile.isAvailable && (
             <Link href="/dashboard/mandiri" className="btn btn-primary mt-4">Jadwalkan Donor</Link>
+          )}
+        </section>
+      )}
+
+      {profile && (
+        <section className="card p-5" aria-labelledby="badge-berikutnya">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-100 text-brand-600"><Icon name="award" /></span>
+              <div>
+                <h2 id="badge-berikutnya" className="font-extrabold">{next ? `Badge berikutnya: ${next.name}` : "Semua badge sudah diraih"}</h2>
+                <p className="text-sm text-muted">
+                  {next ? `${next.desc}. Tinggal ${toNext} donor lagi.` : "Terima kasih sudah jadi Legenda Donor!"}
+                </p>
+              </div>
+            </div>
+            <Link href="/dashboard/pencapaian" className="text-sm font-semibold text-brand-700 hover:underline">{earned.length} badge diraih</Link>
+          </div>
+          {next && (
+            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-brand-100" role="progressbar" aria-valuemin={0} aria-valuemax={next.min} aria-valuenow={total} aria-label={`Progres menuju badge ${next.name}`}>
+              <div className="h-full rounded-full bg-brand-600" style={{ width: `${Math.min(100, Math.round((total / next.min) * 100))}%` }} />
+            </div>
           )}
         </section>
       )}
