@@ -56,7 +56,7 @@ export default async function PermintaanSayaPage({ searchParams }: { searchParam
                 {r.status === "READY" && <p className="mt-2 rounded-lg bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900">Darah siap diambil di {UDD_NAME}. Bawa surat permintaan dari rumah sakit.</p>}
               </div>
               <StatusBadge status={r.status} />
-              {(r.status === "PENDING" || r.status === "APPROVED") && (
+              {(r.status === "PENDING" || r.status === "APPROVED") && r.unitsFilled === 0 && !r.sampleReceivedAt && (
                 <details className="text-right">
                   <summary className="cursor-pointer text-xs font-semibold text-brand-700 hover:underline">Batalkan</summary>
                   <form action={cancelBloodRequest} className="mt-2">

@@ -69,12 +69,31 @@ export async function cancelBloodRequest(fd: FormData) {
   const id = z.string().uuid().safeParse(str(fd, "id"));
   if (!id.success) go(back, "error", "Permintaan darah tidak ditemukan.");
   // Pemilik dan status diperiksa di query yang sama, jadi permintaan orang lain tidak bisa dibatalkan.
-  const result = await prisma.bloodRequest.updateMany({
-    where: { id: id.data!, requesterId: user.id, status: { in: ["PENDING", "APPROVED"] } },
-    data: { status: "CANCELLED" },
+  // Setelah ada donor yang selesai atau sampel diterima UDD, permintaan sudah berjalan dan tidak bisa dibatalkan di sini.
+  const donorsNotified = await prisma.$transaction(async (tx) => {
+    const result = await tx.bloodRequest.updateMany({
+      where: {
+        id: id.data!, requesterId: user.id, unitsFilled: 0, sampleReceivedAt: null,
+        status: { in: ["PENDING", "APPROVED"] },
+      },
+      data: { status: "CANCELLED" },
+    });
+    if (result.count === 0) return null;
+    // Pendonor yang sudah menjadwalkan diberi tahu. Jadwalnya tetap sah dan dicatat sebagai donor mandiri biasa.
+    const booked = await tx.selfDonation.findMany({ where: { requestId: id.data!, status: { in: ["SCHEDULED", "CHECKED_IN"] } }, select: { userId: true } });
+    if (booked.length) {
+      await tx.notification.createMany({
+        data: booked.map((b) => ({
+          userId: b.userId, type: "BLOOD_REQUEST" as const, title: "Permintaan darah dibatalkan",
+          body: "Pemohon membatalkan permintaan darah yang kamu bantu. Jadwal donormu tetap berlaku sebagai donor mandiri biasa, atau bisa kamu batalkan di halaman Donor Mandiri.",
+          link: "/dashboard/mandiri",
+        })),
+      });
+    }
+    await tx.auditLog.create({ data: { actorId: user.id, action: "REQUEST_CANCEL", entity: "blood_requests", entityId: id.data!, metadata: { donorsNotified: booked.length } } });
+    return booked.length;
   });
-  if (result.count === 0) go(back, "error", "Permintaan ini tidak bisa dibatalkan.");
-  await prisma.auditLog.create({ data: { actorId: user.id, action: "REQUEST_CANCEL", entity: "blood_requests", entityId: id.data! } });
+  if (donorsNotified === null) go(back, "error", "Permintaan ini tidak bisa dibatalkan, karena sudah diproses atau sudah ada donor dan sampel yang tercatat. Hubungi UDD PMI Provinsi Lampung.");
   revalidatePath("/permintaan-darah");
   revalidatePath("/admin", "layout");
   go(back, "ok", "Permintaan darah dibatalkan.");
