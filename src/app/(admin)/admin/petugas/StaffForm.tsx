@@ -14,7 +14,7 @@ export default function StaffForm() {
       <div role="status" className="card space-y-3 border-emerald-200 bg-emerald-50 p-5">
         <div className="text-sm font-semibold text-emerald-900">Akun {state.done.role} dibuat untuk {state.done.name} ({state.done.phone}).</div>
         <div className="flex items-center gap-2">
-          <code className="rounded-lg bg-white px-3 py-2 text-lg font-bold tracking-wider">{state.done.temp}</code>
+          <code className="rounded-lg bg-surface px-3 py-2 text-lg font-bold tracking-wider">{state.done.temp}</code>
           <button type="button" className="btn btn-outline !px-3 !py-1.5" onClick={() => { void navigator.clipboard?.writeText(state.done!.temp); setCopied(true); }}>
             {copied ? "Tersalin" : "Salin"}
           </button>

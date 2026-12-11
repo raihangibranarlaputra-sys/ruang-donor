@@ -50,7 +50,7 @@ export default function ResetCard(p: ResetCardProps) {
         <div role="status" className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
           <div className="text-sm font-semibold text-emerald-900">Password sementara untuk {state.done.name} ({state.done.phone}):</div>
           <div className="flex items-center gap-2">
-            <code className="rounded-lg bg-white px-3 py-2 text-lg font-bold tracking-wider">{state.done.temp}</code>
+            <code className="rounded-lg bg-surface px-3 py-2 text-lg font-bold tracking-wider">{state.done.temp}</code>
             <button
               type="button"
               className="btn btn-outline !px-3 !py-1.5"

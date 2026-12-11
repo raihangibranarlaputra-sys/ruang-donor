@@ -2,6 +2,12 @@
 
 @theme inline {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --shadow-soft: 0 8px 30px -14px rgba(23, 35, 60, 0.18);
+  --shadow-lift: 0 18px 40px -16px rgba(117, 10, 29, 0.30);
+}
+
+/* Warna memakai @theme biasa (bukan inline) supaya bisa ditimpa oleh mode gelap lewat variabel CSS. */
+@theme {
   /* Identitas Ruang Donor: maroon darah (merah tua), pink-maroon lembut, navy untuk teks.
      Acuan warna darah: #880808 / #8A0303 / #780606. */
   --color-brand-50: #fbeff1;
@@ -17,19 +23,19 @@
   --color-ink: #17233c;
   --color-navy: #17233c;
   --color-muted: #5f6b82;
-  --shadow-soft: 0 8px 30px -14px rgba(23, 35, 60, 0.18);
-  --shadow-lift: 0 18px 40px -16px rgba(117, 10, 29, 0.30);
+  --color-surface: #ffffff;
+  --page-bg: #ffffff;
 }
 
 body {
-  background: #fff;
+  background: var(--page-bg);
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
 
 /* chip golongan darah: radio disembunyikan, label berubah saat terpilih */
 .chip {
-  @apply inline-flex min-w-11 cursor-pointer items-center justify-center rounded-lg border border-brand-200 bg-white px-3 py-1.5 text-sm font-semibold text-ink transition select-none hover:border-brand-400;
+  @apply inline-flex min-w-11 cursor-pointer items-center justify-center rounded-lg border border-brand-200 bg-surface px-3 py-1.5 text-sm font-semibold text-ink transition select-none hover:border-brand-400;
 }
 input:checked + .chip {
   @apply border-brand-600 bg-brand-600 text-white shadow-sm;
@@ -51,10 +57,10 @@ input:focus-visible + .chip {
   @apply bg-white text-brand-700 shadow-md shadow-black/10 hover:-translate-y-0.5 hover:bg-brand-50;
 }
 .btn-outline {
-  @apply border border-brand-200 bg-white text-brand-700 hover:border-brand-300 hover:bg-brand-50;
+  @apply border border-brand-200 bg-surface text-brand-700 hover:border-brand-300 hover:bg-brand-50;
 }
 .card {
-  @apply rounded-2xl border border-brand-100/80 bg-white shadow-[var(--shadow-soft)];
+  @apply rounded-2xl border border-brand-100/80 bg-surface shadow-[var(--shadow-soft)];
 }
 /* kartu yang bisa diklik: naik sedikit saat disentuh */
 .card-hover {
@@ -84,7 +90,7 @@ input:focus-visible + .chip {
   .card-hover { transition: none; }
 }
 .input {
-  @apply w-full rounded-xl border border-brand-200 bg-white px-3.5 py-2.5 text-base outline-none sm:text-sm transition placeholder:text-muted/70 focus:border-brand-500 focus:ring-2 focus:ring-brand-200;
+  @apply w-full rounded-xl border border-brand-200 bg-surface px-3.5 py-2.5 text-base outline-none sm:text-sm transition placeholder:text-muted/70 focus:border-brand-500 focus:ring-2 focus:ring-brand-200;
 }
 .label {
   @apply mb-1.5 block text-sm font-semibold text-ink;
@@ -94,3 +100,30 @@ html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
 /* Elemen dekoratif/tabel yang melebar tidak boleh membuat seluruh halaman bisa digeser ke samping di HP. */
 html, body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* ───────── Mode gelap: kelas "dark" di <html> (diatur ThemeToggle) ───────── */
+.dark {
+  color-scheme: dark;
+  --page-bg: #130d12;
+  --color-surface: #1d151c;
+  --color-ink: #f1e9ee;
+  --color-muted: #aa9fb0;
+  --color-brand-50: #26151a;
+  --color-brand-100: #351c24;
+  --color-brand-200: #55303b;
+  --color-brand-300: #8a4656;
+  --color-rose-50: #3a1b24;  --color-rose-100: #4a222d;  --color-rose-700: #fda4af; --color-rose-800: #fecdd3; --color-rose-900: #ffe4e6;
+  --color-red-50: #3a1b1b;   --color-red-700: #fca5a5;   --color-red-800: #fecaca;
+  --color-emerald-50: #11291f; --color-emerald-100: #173a2b; --color-emerald-700: #6ee7b7; --color-emerald-800: #a7f3d0; --color-emerald-900: #d1fae5;
+  --color-amber-50: #32230d; --color-amber-100: #44300f; --color-amber-700: #fcd34d; --color-amber-800: #fde68a; --color-amber-900: #fef3c7;
+  --color-sky-50: #0f2533;   --color-sky-100: #14344a;   --color-sky-800: #bae6fd; --color-sky-900: #e0f2fe;
+  --color-zinc-50: #211a20;  --color-zinc-100: #2b2229;  --color-zinc-200: #3d313b; --color-zinc-400: #a1a1aa; --color-zinc-600: #c9c0c8;
+}
+/* teks/ikon merah tua di latar gelap diganti merah muda yang terbaca */
+.dark .text-brand-600, .dark .text-brand-700, .dark .text-brand-800 { color: #f0a3b2; }
+.dark .text-brand-200 { color: #ecc0c9; }
+.dark .text-brand-300 { color: #dc919f; }
+/* tombol & elemen berlatar merah tetap berteks putih */
+.dark .bg-brand-600 { color: #fff; }
+.dark .btn-white { color: var(--color-brand-700); }
+.dark .btn-white:hover { background: #fbeff1; }

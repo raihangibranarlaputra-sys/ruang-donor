@@ -82,7 +82,7 @@ export function EcgLine({ className = "" }: { className?: string }) {
 export function HeroArt() {
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[380px] lg:max-w-[460px]" aria-hidden>
-      <div className="absolute inset-[6%] rounded-full bg-gradient-to-br from-brand-100 via-brand-50 to-white" />
+      <div className="absolute inset-[6%] rounded-full bg-gradient-to-br from-brand-100 via-brand-50 to-surface" />
       <div className="absolute inset-[6%] rounded-full bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.9),transparent_55%)]" />
       <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full text-brand-200">
         <circle cx="200" cy="200" r="190" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 9" strokeLinecap="round" />
@@ -100,7 +100,7 @@ export function HeroArt() {
       <PlusMark className="anim-float-slow absolute bottom-[30%] left-[9%] h-5 w-5 text-brand-300 [animation-delay:2.2s]" />
       <PlusMark className="anim-float-slow absolute right-[18%] top-[42%] h-4 w-4 text-brand-400 [animation-delay:3.4s]" />
 
-      <div className="absolute -left-1 bottom-[10%] rounded-2xl border border-white bg-white/90 p-3 shadow-[var(--shadow-soft)] backdrop-blur sm:left-[-4%]">
+      <div className="absolute -left-1 bottom-[10%] rounded-2xl border border-surface bg-surface/90 p-3 shadow-[var(--shadow-soft)] backdrop-blur sm:left-[-4%]">
         <div className="text-[10px] font-bold uppercase tracking-wider text-muted">Golongan darah</div>
         <div className="mt-1.5 flex gap-1.5">
           {["A", "B", "AB", "O"].map((t) => (
@@ -108,7 +108,7 @@ export function HeroArt() {
           ))}
         </div>
       </div>
-      <div className="absolute right-[-2%] top-[56%] flex items-center gap-2 rounded-2xl border border-white bg-white/90 px-3 py-2.5 shadow-[var(--shadow-soft)] backdrop-blur sm:right-[-5%]">
+      <div className="absolute right-[-2%] top-[56%] flex items-center gap-2 rounded-2xl border border-surface bg-surface/90 px-3 py-2.5 shadow-[var(--shadow-soft)] backdrop-blur sm:right-[-5%]">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-white">
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11Z" /></svg>
         </span>

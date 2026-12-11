@@ -22,7 +22,7 @@ export default function NextEvent({ event }: { event: NextEventData }) {
         <article className="card card-hover grid overflow-hidden md:grid-cols-[1.05fr_1fr]">
           <Link href={`/kegiatan/${event.slug}`} aria-label={`Lihat detail ${event.title}`} className="block">
             <EventImage src={event.imageUrl} alt={`Gambar kegiatan ${event.title}`} className="h-56 w-full md:h-full md:min-h-[280px]" dropClass="h-32">
-              <div className="absolute left-4 top-4 rounded-xl bg-white px-3.5 py-2 text-center shadow-lg">
+              <div className="absolute left-4 top-4 rounded-xl bg-surface px-3.5 py-2 text-center shadow-lg">
                 <div className="text-2xl font-extrabold leading-none text-brand-600">{dayOf(event.startsAt)}</div>
                 <div className="mt-0.5 text-xs font-bold uppercase text-muted">{monthShort(event.startsAt)}</div>
               </div>

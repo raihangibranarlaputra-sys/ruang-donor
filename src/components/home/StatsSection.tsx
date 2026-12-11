@@ -11,7 +11,7 @@ export default function StatsSection({ stats }: { stats: HomeStats }) {
     { icon: "heart", value: stats.recipients, label: "Penerima Bantuan", note: "permintaan darah yang sudah terpenuhi" },
   ];
   return (
-    <section aria-labelledby="statistik" className="mt-20 bg-gradient-to-b from-brand-50 to-white py-16">
+    <section aria-labelledby="statistik" className="mt-20 bg-gradient-to-b from-brand-50 to-surface py-16">
       <div className="container-page">
         <div className="mx-auto max-w-2xl text-center">
           <span className="eyebrow">Dampak Bersama</span>

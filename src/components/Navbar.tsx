@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar, Icon, Logo } from "./ui";
+import ThemeToggle from "./ThemeToggle";
 import { homeFor, type RoleName } from "@/lib/roles";
 
 const LINKS = [
@@ -39,7 +40,7 @@ export default function Navbar({ user, unread }: { user: U; unread: number }) {
   }
 
   return (
-    <header className={`sticky top-0 z-40 border-b bg-white/90 backdrop-blur-md transition-shadow duration-300 ${scrolled ? "border-brand-100 shadow-[0_6px_24px_-12px_rgba(23,35,60,0.18)]" : "border-transparent"}`}>
+    <header className={`sticky top-0 z-40 border-b bg-surface/90 backdrop-blur-md transition-shadow duration-300 ${scrolled ? "border-brand-100 shadow-[0_6px_24px_-12px_rgba(23,35,60,0.18)]" : "border-transparent"}`}>
       <nav className="container-page flex h-[68px] items-center justify-between gap-4" aria-label="Navigasi utama">
         <Link href="/" aria-label="Ruang Donor — beranda" className="shrink-0"><Logo /></Link>
 
@@ -65,11 +66,12 @@ export default function Navbar({ user, unread }: { user: U; unread: number }) {
         </ul>
 
         <div className="hidden items-center gap-3 lg:flex">
+          <ThemeToggle />
           {user ? (
             <>
               <Link href={homeFor(user.role)} className="relative rounded-full p-2 text-ink hover:bg-brand-50" aria-label={`Notifikasi (${unread} belum dibaca)`}>
                 <Icon name="bell" />
-                {unread > 0 && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-brand-600 ring-2 ring-white" />}
+                {unread > 0 && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-brand-600 ring-2 ring-surface" />}
               </Link>
               <Link href={homeFor(user.role)} className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 transition hover:bg-brand-50">
                 <Avatar name={user.name} url={user.avatarUrl} size={34} />
@@ -85,6 +87,7 @@ export default function Navbar({ user, unread }: { user: U; unread: number }) {
           )}
         </div>
 
+        <ThemeToggle className="ml-auto lg:hidden" />
         <button
           className="rounded-xl p-2 text-ink transition hover:bg-brand-50 lg:hidden"
           aria-label={open ? "Tutup menu" : "Buka menu"}
@@ -100,7 +103,7 @@ export default function Navbar({ user, unread }: { user: U; unread: number }) {
 
       <div
         id="menu-mobile"
-        className={`grid overflow-hidden border-t border-brand-100 bg-white transition-[grid-template-rows,opacity] duration-300 lg:hidden ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] border-transparent opacity-0"}`}
+        className={`grid overflow-hidden border-t border-brand-100 bg-surface transition-[grid-template-rows,opacity] duration-300 lg:hidden ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] border-transparent opacity-0"}`}
         aria-hidden={!open}
       >
         <div className="min-h-0">

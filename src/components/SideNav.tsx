@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Avatar, Icon, Logo } from "./ui";
+import ThemeToggle from "./ThemeToggle";
 
 export type NavItem = { href: string; label: string; icon: string; exact?: boolean };
 
@@ -24,7 +25,7 @@ export default function SideNav({
   }
 
   return (
-      <aside className="border-b border-brand-100 bg-white print:hidden md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0 md:border-b-0 md:border-r">
+      <aside className="border-b border-brand-100 bg-surface print:hidden md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0 md:border-b-0 md:border-r">
       <div className="flex items-center justify-between px-4 py-3 md:block md:py-5">
         <Link href="/" aria-label="Ruang Donor — beranda"><Logo /></Link>
         <div className="flex items-center gap-2 md:mt-6 md:rounded-xl md:bg-brand-50 md:p-3">
@@ -51,6 +52,7 @@ export default function SideNav({
         <Link href="/" className="flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-[13px] font-semibold text-ink hover:bg-brand-50">
           <Icon name="back" className="h-[18px] w-[18px]" /> Kembali ke Halaman Utama
         </Link>
+        <ThemeToggle withLabel className="shrink-0 px-3 py-2.5" />
         <button onClick={logout} className="flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-muted hover:bg-brand-50 md:mt-6">
           <Icon name="logout" className="h-[18px] w-[18px]" /> Keluar
         </button>

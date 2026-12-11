@@ -45,7 +45,7 @@ export default function FlashPopup({ ok, error }: { ok?: string; error?: string 
         role={isError ? "alert" : "status"}
         aria-live={isError ? "assertive" : "polite"}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl ring-1 ${isError ? "ring-rose-200" : "ring-emerald-200"}`}
+        className={`w-full max-w-sm rounded-2xl bg-surface p-6 text-center shadow-2xl ring-1 ${isError ? "ring-rose-200" : "ring-emerald-200"}`}
         style={{ animation: "bc-rise .25s ease-out both" }}
       >
         <div className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${isError ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-700"}`} aria-hidden="true">

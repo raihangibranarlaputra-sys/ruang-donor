@@ -13,16 +13,16 @@ export function LineChart({ data, unit = "donor" }: { data: { label: string; val
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Grafik ${unit} per bulan: ${data.map((d) => `${d.label} ${d.value}`).join(", ")}`}>
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke="#ecc0c9" strokeDasharray="3 4" />
-            <text x={P.l - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#5f6b82">{t}</text>
+            <line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke="var(--color-brand-200)" strokeDasharray="3 4" />
+            <text x={P.l - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--color-muted)">{t}</text>
           </g>
         ))}
         <polyline points={`${x(0)},${y(0)} ${pts} ${x(data.length - 1)},${y(0)}`} fill="#8f0f25" fillOpacity="0.08" stroke="none" />
         <polyline points={pts} fill="none" stroke="#8f0f25" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
         {data.map((d, i) => (
           <g key={d.label + i}>
-            <circle cx={x(i)} cy={y(d.value)} r="4" fill="#fff" stroke="#8f0f25" strokeWidth="2" />
-            <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#5f6b82">{d.label}</text>
+            <circle cx={x(i)} cy={y(d.value)} r="4" fill="var(--color-surface)" stroke="#8f0f25" strokeWidth="2" />
+            <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="var(--color-muted)">{d.label}</text>
           </g>
         ))}
       </svg>
@@ -40,7 +40,7 @@ export function Donut({ data }: { data: { label: string; value: number }[] }) {
   return (
     <div className="flex flex-wrap items-center gap-5">
       <svg viewBox="0 0 120 120" className="h-36 w-36 shrink-0 -rotate-90" role="img" aria-label="Komposisi golongan darah pendonor">
-        <circle cx="60" cy="60" r={R} fill="none" stroke="#f6dde2" strokeWidth="16" />
+        <circle cx="60" cy="60" r={R} fill="none" stroke="var(--color-brand-100)" strokeWidth="16" />
         {total > 0 &&
           data.map((d, i) => {
             const len = (d.value / total) * C;
@@ -79,8 +79,8 @@ export function BarChart({ data, unit = "donor", label }: { data: { label: strin
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${label}: ${data.map((d) => `${d.label} ${d.value} ${unit}`).join(", ")}`}>
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke="#ecc0c9" strokeDasharray="3 4" />
-            <text x={P.l - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#5f6b82">{t}</text>
+            <line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke="var(--color-brand-200)" strokeDasharray="3 4" />
+            <text x={P.l - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--color-muted)">{t}</text>
           </g>
         ))}
         {data.map((d, i) => {
@@ -90,8 +90,8 @@ export function BarChart({ data, unit = "donor", label }: { data: { label: strin
               <rect x={cx - bw / 2} y={y(d.value)} width={bw} height={Math.max(0, y(0) - y(d.value))} rx="3" fill="#8f0f25">
                 <title>{`${d.label}: ${d.value} ${unit}`}</title>
               </rect>
-              {d.value > 0 && <text x={cx} y={y(d.value) - 4} textAnchor="middle" fontSize="10" fontWeight="600" fill="#5f6b82">{d.value}</text>}
-              <text x={cx} y={H - 8} textAnchor="middle" fontSize="11" fill="#5f6b82">{d.label}</text>
+              {d.value > 0 && <text x={cx} y={y(d.value) - 4} textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--color-muted)">{d.value}</text>}
+              <text x={cx} y={H - 8} textAnchor="middle" fontSize="11" fill="var(--color-muted)">{d.label}</text>
             </g>
           );
         })}

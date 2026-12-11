@@ -6,12 +6,12 @@ const POINTS = ["Pendaftaran gratis dan terbuka", "Lokasi hanya perkiraan kecama
 
 export default function Hero() {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-white via-brand-50/70 to-brand-50">
+    <section className="relative overflow-hidden bg-gradient-to-b from-surface via-brand-50/70 to-brand-50">
       <div className="pointer-events-none absolute inset-0 opacity-[0.55] [background-image:radial-gradient(rgba(143,15,37,0.13)_1px,transparent_1.2px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom_left,black,transparent_70%)]" aria-hidden />
       <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-brand-200/50 blur-3xl" aria-hidden />
       <div className="pointer-events-none absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-brand-100 blur-3xl" aria-hidden />
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-white" aria-hidden />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-surface" aria-hidden />
       <div className="container-page relative grid items-center gap-10 pb-28 pt-10 sm:pb-32 lg:grid-cols-[1.05fr_0.95fr] lg:gap-6 lg:pb-36 lg:pt-16">
         <div className="anim-rise text-center lg:text-left">
           <span className="eyebrow"><Icon name="heart" className="h-3.5 w-3.5" /> Setetes Darah, Sejuta Harapan</span>
