@@ -7,6 +7,7 @@ const ITEMS: NavItem[] = [
   { href: "/admin/petugas", label: "Kelola Petugas", icon: "scan" },
   { href: "/admin/permintaan", label: "Kelola Permintaan", icon: "list" },
   { href: "/admin/kegiatan", label: "Kelola Kegiatan", icon: "calendar" },
+  { href: "/admin/stok", label: "Stok Darah", icon: "drop" },
   { href: "/admin/statistik", label: "Pertumbuhan Pendonor", icon: "chart" },
   { href: "/admin/laporan", label: "Laporan Donor", icon: "list" },
   { href: "/admin/tips", label: "Tips Kesehatan", icon: "heart" },
