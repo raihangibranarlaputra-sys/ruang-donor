@@ -55,7 +55,7 @@ Masuk memakai **nomor HP** (email lama tetap bisa).
 | `/jadi-pendonor` | Pintasan: belum login → `/daftar`, sudah login → `/dashboard/profil` |
 | `/masuk`, `/daftar` | Autentikasi (bcrypt + sesi di tabel `sessions`) |
 | `/dashboard` (+ `riwayat`, `permintaan`, `profil`) | Dashboard pendonor, termasuk tips kesehatan |
-| `/admin` (+ `pengguna`, `permintaan`, `kegiatan`, `petugas`, `tips`) | Dashboard admin: statistik, grafik, setujui/tolak permintaan, buat kegiatan, kelola tips kesehatan, akun & penugasan Staff/Medis |
+| `/admin` (+ `pengguna`, `permintaan`, `kegiatan`, `petugas`, `tips`, `statistik`) | Dashboard admin: statistik, grafik, statistik perkembangan pendonor per bulan/tahun, setujui/tolak permintaan, buat dan edit kegiatan, kelola tips kesehatan, akun & penugasan Staff/Medis |
 | `/dashboard/tiket`, `/dashboard/pencapaian` | Screening, tiket QR, badge, leaderboard |
 | `/lupa-password`, `/ganti-password` | Permintaan reset (diproses Developer) dan ganti password (semua sesi lama dicabut setelah password diganti) |
 | `/staff` (+ `kegiatan/[id]`, `mandiri`, `sampel`) | Pemindai QR & check-in, donor mandiri, pencatatan sampel pemohon |
