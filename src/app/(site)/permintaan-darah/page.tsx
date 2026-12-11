@@ -24,6 +24,9 @@ export default async function PermintaanDarahPage({ searchParams }: { searchPara
     include: { hospital: { select: { name: true } } },
   });
   const now = Date.now();
+  // ringkasan semua permintaan aktif (bukan hanya 10 yang tampil di daftar)
+  const aktif = await prisma.bloodRequest.aggregate({ where: { status: "APPROVED", bloodType }, _count: { _all: true }, _sum: { unitsNeeded: true, unitsFilled: true } });
+  const sisaKantong = Math.max(0, (aktif._sum.unitsNeeded ?? 0) - (aktif._sum.unitsFilled ?? 0));
 
   // data pendonor yang sedang masuk: untuk menentukan tombol "Saya bisa bantu" dan rentang tanggalnya
   const isDonor = user?.role === "USER";
@@ -60,6 +63,11 @@ export default async function PermintaanDarahPage({ searchParams }: { searchPara
 
         <section className="card p-5">
           <SectionHead title="Permintaan Terbaru" />
+          <p className="mb-3 text-xs text-muted">
+            {aktif._count._all > 0
+              ? <><strong className="text-ink">{aktif._count._all}</strong> permintaan aktif{bloodType ? ` golongan ${BLOOD_LABEL[bloodType]}` : ""}, masih butuh <strong className="text-ink">{sisaKantong}</strong> kantong darah.</>
+              : "Belum ada permintaan yang masih aktif."}
+          </p>
           {isDonor && <p className="mb-3 text-xs text-muted">Tekan &quot;Saya bisa bantu&quot;, pilih tanggal, lalu tunjukkan QR-mu ke petugas UDD PMI Provinsi Lampung. Nomor HP-mu tidak dibagikan ke pemohon.</p>}
           <nav aria-label="Filter golongan darah" className="mb-3 flex flex-wrap gap-2">
             {[undefined, ...BLOOD_ORDER].map((t) => (
