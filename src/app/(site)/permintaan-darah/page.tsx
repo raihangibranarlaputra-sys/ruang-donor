@@ -8,6 +8,7 @@ import { BloodBadge, BloodDrop, Flash, Icon, SectionHead, StatusBadge } from "@/
 import { fmtDate, timeAgo } from "@/lib/format";
 import { MAX_AHEAD_DAYS, addDays, dayString, nextEligibleDay, parseDay, todayWib } from "@/lib/self-donation";
 import { BLOOD_LABEL, BLOOD_ORDER, URGENCY_LABEL, isBloodType } from "@/lib/blood";
+import StockBoard from "@/components/StockBoard";
 
 export const metadata: Metadata = { title: "Permintaan Darah" };
 export const dynamic = "force-dynamic";
@@ -139,6 +140,9 @@ export default async function PermintaanDarahPage({ searchParams }: { searchPara
             </ul>
           )}
         </section>
+      </div>
+      <div className="mt-5">
+        <StockBoard />
       </div>
     </div>
   );
