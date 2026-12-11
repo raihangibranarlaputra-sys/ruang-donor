@@ -215,6 +215,21 @@ model Hospital {
   @@map("hospitals")
 }
 
+/// Stok darah per golongan, diisi manual oleh Admin (satu baris per golongan).
+/// Golongan yang belum punya baris = belum diisi, bukan 0 kantong.
+model BloodStock {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  bloodType   BloodType @unique @map("blood_type")
+  units       Int       @default(0) // jumlah kantong
+  updatedById String?   @map("updated_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy User? @relation("StockUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("blood_stocks")
+}
+
 /// Permintaan darah ("Buat Permintaan Darah" & "Permintaan Terbaru")
 model BloodRequest {
   id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
