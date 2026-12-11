@@ -55,7 +55,7 @@ Masuk memakai **nomor HP** (email lama tetap bisa).
 | `/jadi-pendonor` | Pintasan: belum login → `/daftar`, sudah login → `/dashboard/profil` |
 | `/masuk`, `/daftar` | Autentikasi (bcrypt + sesi di tabel `sessions`) |
 | `/dashboard` (+ `riwayat`, `permintaan`, `profil`) | Dashboard pendonor, termasuk tips kesehatan |
-| `/admin` (+ `pengguna`, `permintaan`, `kegiatan`, `petugas`, `tips`, `statistik`) | Dashboard admin: statistik, grafik, statistik perkembangan pendonor per bulan/tahun, setujui/tolak permintaan, buat dan edit kegiatan, kelola tips kesehatan, akun & penugasan Staff/Medis |
+| `/admin` (+ `pengguna`, `permintaan`, `kegiatan`, `petugas`, `tips`, `statistik`, `stok`) | Dashboard admin: statistik, grafik, statistik perkembangan pendonor per bulan/tahun, setujui/tolak permintaan, buat dan edit kegiatan, kelola tips kesehatan, isi stok darah per golongan, akun & penugasan Staff/Medis |
 | `/dashboard/tiket`, `/dashboard/pencapaian` | Screening, tiket QR, badge, leaderboard |
 | `/lupa-password`, `/ganti-password` | Permintaan reset (diproses Developer) dan ganti password (semua sesi lama dicabut setelah password diganti) |
 | `/staff` (+ `kegiatan/[id]`, `mandiri`, `sampel`) | Pemindai QR & check-in, donor mandiri, pencatatan sampel pemohon |
@@ -88,4 +88,4 @@ Foto profil dan gambar kegiatan: lihat `docs/UPLOAD-GAMBAR.md`. File disimpan di
 
 ## Belum ada (disarankan sebelum production)
 
-Akses dari internet (sengaja belum dikonfigurasi), verifikasi nomor HP lewat OTP (sengaja tidak memakai SMS), notifikasi email/WhatsApp, manajemen stok darah, tes otomatis, dan finalisasi teks Kebijakan Privasi sesuai UU PDP (saat ini masih draf). Rate limiter bersifat memori proses (reset saat server restart, cukup untuk satu laptop).
+Akses dari internet (sengaja belum dikonfigurasi), verifikasi nomor HP lewat OTP (sengaja tidak memakai SMS), notifikasi email/WhatsApp, tes otomatis, dan finalisasi teks Kebijakan Privasi sesuai UU PDP (saat ini masih draf). Rate limiter bersifat memori proses (reset saat server restart, cukup untuk satu laptop).
