@@ -159,6 +159,7 @@ model User {
   examinedSelfDonations  SelfDonation[]        @relation("SelfDonationExam")
   receivedRequestSamples BloodRequest[]        @relation("RequestSampleReceiver")
   readiedRequests        BloodRequest[]        @relation("RequestReadyMarker")
+  updatedBloodStocks     BloodStock[]          @relation("StockUpdater")
 
   @@index([role])
   @@index([status])
