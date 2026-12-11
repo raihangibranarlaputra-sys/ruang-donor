@@ -124,6 +124,38 @@ async function main() {
     });
   }
 
+  // ── Data DEMO statistik: tanggal daftar dan riwayat donor tersebar 2024-2026 (hanya akun demo) ──
+  // Penanda notes membuat bagian ini hanya berjalan sekali, jadi aman bila seed diulang.
+  const DEMO_STAT = "Data demo statistik";
+  if ((await prisma.donation.count({ where: { notes: DEMO_STAT } })) === 0) {
+    const hosp = ["RS Advent Bandar Lampung", "RS Urip Sumoharjo", "RS Bhayangkara"];
+    const history: Record<string, { joined: string; dates: string[] }> = {
+      "raihan@demo.bloodconnect.id": { joined: "2024-06-10", dates: [] }, // riwayatnya sudah dibuat di atas
+      "andi@demo.bloodconnect.id": { joined: "2024-11-03", dates: ["2024-12-15", "2025-04-02", "2025-08-20", "2025-12-05", "2026-02-10"] },
+      "dina@demo.bloodconnect.id": { joined: "2025-02-14", dates: ["2025-03-10", "2025-07-01", "2025-10-18", "2026-01-24", "2026-04-22"] },
+      "rizky@demo.bloodconnect.id": { joined: "2025-06-20", dates: ["2025-07-15", "2025-11-02", "2026-03-07", "2026-07-12", "2026-11-10"] },
+      "siti@demo.bloodconnect.id": { joined: "2025-10-05", dates: ["2025-11-08", "2026-04-15"] },
+      "budi@demo.bloodconnect.id": { joined: "2026-03-18", dates: ["2026-04-05", "2026-07-01", "2026-10-01"] },
+    };
+    let n = 0;
+    for (const [email, h] of Object.entries(history)) {
+      const id = donorProfileIds[email]!;
+      const last = h.dates.at(-1);
+      await prisma.donorProfile.update({
+        where: { id },
+        data: { createdAt: new Date(`${h.joined}T09:00:00+07:00`), ...(last ? { lastDonationDate: new Date(last) } : {}) },
+      });
+      if (h.dates.length) {
+        await prisma.donation.createMany({
+          data: h.dates.map((d, i) => ({
+            donorId: id, hospitalId: hospitals[hosp[(n + i) % hosp.length]!], donatedAt: new Date(`${d}T09:00:00+07:00`), notes: DEMO_STAT,
+          })),
+        });
+      }
+      n++;
+    }
+  }
+
   // ── Permintaan darah ("Permintaan Terbaru") ──
   if ((await prisma.bloodRequest.count()) === 0) {
     const now = Date.now();
