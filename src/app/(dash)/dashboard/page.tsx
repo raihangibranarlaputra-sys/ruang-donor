@@ -171,11 +171,16 @@ export default async function DashboardPage() {
           {tips.length > 0 && (
             <section className="rounded-2xl bg-gradient-to-br from-brand-100 to-brand-200 p-5">
               <h2 className="font-extrabold">Tips Kesehatan</h2>
-              <ul className="mt-3 space-y-3">
-                {tips.map((t) => (
+              <ul className="mt-3 space-y-2">
+                {tips.map((t, i) => (
                   <li key={t.id}>
-                    <h3 className="text-sm font-bold">{t.title}</h3>
-                    <p className="mt-0.5 text-sm text-ink/80">{t.body}</p>
+                    <details open={i === 0} className="group">
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold marker:content-none [&::-webkit-details-marker]:hidden">
+                        {t.title}
+                        <span aria-hidden className="shrink-0 text-brand-700 transition group-open:rotate-45">+</span>
+                      </summary>
+                      <p className="mt-1 text-sm text-ink/80">{t.body}</p>
+                    </details>
                   </li>
                 ))}
               </ul>
