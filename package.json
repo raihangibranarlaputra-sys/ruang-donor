@@ -15,12 +15,13 @@
     "dev:lan:https": "node scripts/serve.mjs dev --https",
     "start:lan": "node scripts/serve.mjs start",
     "start:lan:https": "node scripts/serve.mjs start --https",
-      "gen:key": "node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"",
+    "gen:key": "node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.3",
+    "exceljs": "^4.4.0",
     "jsqr": "^1.4.0",
     "next": "16.4.6",
     "pg": "^8.23.1",
