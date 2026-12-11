@@ -13,29 +13,26 @@ export default async function KegiatanPage({ searchParams }: { searchParams: Pro
   const { ok, error, q: qParam } = await searchParams;
   // kata kunci pencarian: dirapikan dan dibatasi 80 karakter
   const q = (Array.isArray(qParam) ? qParam[0] : qParam)?.trim().replace(/\s+/g, " ").slice(0, 80) ?? "";
+  // Tiap kata harus cocok (urutan bebas) di salah satu kolom. % _ \ diperlakukan sebagai huruf biasa, bukan karakter pengganti LIKE.
+  const words = q ? q.split(" ").slice(0, 5).map((w) => w.replace(/[\\%_]/g, "\\$&")) : [];
+  const FIELDS = ["title", "organizer", "locationName", "address", "city", "description"] as const;
   const user = await getCurrentUser();
   const events = await prisma.donationEvent.findMany({
     where: {
       status: "PUBLISHED",
       endsAt: { gte: new Date() },
-      ...(q
-        ? {
-            OR: [
-              { title: { contains: q, mode: "insensitive" } },
-              { locationName: { contains: q, mode: "insensitive" } },
-              { address: { contains: q, mode: "insensitive" } },
-              { city: { contains: q, mode: "insensitive" } },
-            ],
-          }
-        : {}),
+      ...(words.length ? { AND: words.map((w) => ({ OR: FIELDS.map((f) => ({ [f]: { contains: w, mode: "insensitive" as const } })) })) } : {}),
     },
     orderBy: { startsAt: "asc" },
-    take: 20,
+    take: 21, // 1 lebih banyak untuk tahu apakah masih ada hasil lain
     include: {
       _count: { select: { registrations: { where: { status: { not: "CANCELLED" } } } } },
       registrations: user ? { where: { userId: user.id, status: { not: "CANCELLED" } }, select: { id: true, status: true, ticket: { select: { checkedInAt: true } } } } : false,
     },
   });
+
+  const more = events.length > 20;
+  if (more) events.pop();
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -55,7 +52,7 @@ export default async function KegiatanPage({ searchParams }: { searchParams: Pro
           type="search"
           defaultValue={q}
           maxLength={80}
-          placeholder="Cari nama kegiatan, lokasi, atau kota..."
+          placeholder="Cari nama kegiatan, penyelenggara, lokasi, atau kota..."
           className="input flex-1"
         />
         <button className="btn btn-primary"><Icon name="search" className="h-4 w-4" /> Cari</button>
@@ -63,7 +60,7 @@ export default async function KegiatanPage({ searchParams }: { searchParams: Pro
       </form>
 
       <h2 className="mb-4 mt-8 text-lg font-extrabold">
-        {q ? `Hasil pencarian “${q}” (${events.length})` : "Kegiatan Mendatang"}
+        {q ? `Hasil pencarian “${q}” (${more ? "20+" : events.length})` : "Kegiatan Mendatang"}
       </h2>
       <Flash ok={ok} error={error} />
 
@@ -134,6 +131,7 @@ export default async function KegiatanPage({ searchParams }: { searchParams: Pro
           })}
         </ul>
       )}
+      {more && <p className="mt-4 text-center text-xs text-muted">Menampilkan 20 kegiatan pertama. Tambahkan kata kunci agar hasilnya lebih spesifik.</p>}
     </div>
   );
 }
