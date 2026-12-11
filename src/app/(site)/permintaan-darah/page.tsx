@@ -106,9 +106,14 @@ export default async function PermintaanDarahPage({ searchParams }: { searchPara
                   <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
                     <BloodBadge type={r.bloodType} size="lg" />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-bold">{r.hospital.name}</div>
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-sm font-bold">{r.hospital.name}</span>
+                        {r.urgency !== "NORMAL" && (
+                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${r.urgency === "CRITICAL" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-900"}`}>{URGENCY_LABEL[r.urgency]}</span>
+                        )}
+                      </div>
                       <div className="text-xs text-muted">
-                        {r.unitsNeeded} kantong • {URGENCY_LABEL[r.urgency]} • {timeAgo(r.createdAt, now)}
+                        {r.unitsNeeded} kantong • {timeAgo(r.createdAt, now)}
                         {r.neededBy ? ` • butuh sebelum ${fmtDate(r.neededBy)}` : ""}
                       </div>
                       <div className="mt-1.5 flex items-center gap-2">
