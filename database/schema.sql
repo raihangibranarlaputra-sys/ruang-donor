@@ -5,7 +5,7 @@
 -- buka file ini > Execute (F5).
 -- Butuh PostgreSQL 13+ (gen_random_uuid() bawaan).
 --
--- File ini berisi LIMA bagian yang harus dijalankan berurutan dalam satu kali Execute:
+-- File ini berisi ENAM bagian yang harus dijalankan berurutan dalam satu kali Execute:
 --   BAGIAN 1 : skema dasar (tabel, index, foreign key, CHECK)
 --   BAGIAN 2 : revisi (role Staff/Medis/Developer, login nomor HP, reset password oleh
 --              Developer, screening terenkripsi, tiket QR, penugasan petugas, error log,
@@ -17,6 +17,8 @@
 --              prisma/migrations/20261208150000_self_donation_flow/migration.sql
 --   BAGIAN 5 : permintaan darah diproses di UDD PMI Provinsi Lampung (surat, sampel, darah siap).
 --              Isinya sama dengan prisma/migrations/20261210160000_permintaan_udd/migration.sql
+--   BAGIAN 6 : stok darah per golongan (tabel blood_stocks).
+--              Isinya sama dengan prisma/migrations/20261211170000_blood_stocks/migration.sql
 -- Pakai file ini HANYA di database KOSONG. Kalau memakai Prisma, jangan jalankan file ini;
 -- cukup `npx prisma migrate deploy`.
 -- ============================================================================
@@ -554,4 +556,35 @@ INSERT INTO "hospitals" ("name", "address", "city")
 SELECT 'UDD PMI Provinsi Lampung', 'Jl. Sam Ratulangi No.105, Penengahan', 'Bandar Lampung'
 WHERE NOT EXISTS (
     SELECT 1 FROM "hospitals" WHERE "name" = 'UDD PMI Provinsi Lampung' AND "city" = 'Bandar Lampung'
+
+
+-- ################################ BAGIAN 6 ################################
+
+-- ============================================================================
+-- Ruang Donor - migration 6: stok darah per golongan (diisi manual oleh Admin).
+--
+-- AMAN untuk data lama: hanya MENAMBAH tabel baru. Tidak ada DROP / DELETE / UPDATE.
+-- Tidak ada baris awal: golongan yang belum diisi Admin berarti "belum diisi".
+-- ============================================================================
+
+-- ─────────────────────────────── TABEL BARU ───────────────────────────────
+CREATE TABLE "blood_stocks" (
+    "id" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "blood_type" "BloodType" NOT NULL,
+    "units" INTEGER NOT NULL DEFAULT 0,
+    "updated_by_id" UUID,
+    "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "blood_stocks_pkey" PRIMARY KEY ("id")
+);
+
+-- ───────────────────── UNIQUE CONSTRAINT & INDEX ─────────────────────
+CREATE UNIQUE INDEX "blood_stocks_blood_type_key" ON "blood_stocks"("blood_type");
+
+-- ─────────────────────────── FOREIGN KEY ───────────────────────────
+ALTER TABLE "blood_stocks" ADD CONSTRAINT "blood_stocks_updated_by_id_fkey" FOREIGN KEY ("updated_by_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- ───────────── CHECK CONSTRAINT (validasi data, tidak dikelola Prisma) ─────────────
+ALTER TABLE "blood_stocks"
+    ADD CONSTRAINT "chk_stock_units" CHECK ("units" >= 0);
 );
