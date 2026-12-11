@@ -22,6 +22,28 @@ function check(file: File): string | null {
   return null;
 }
 
+const SHRINK_OVER = 1.5 * 1024 * 1024; // foto lebih besar dari ini dikecilkan dulu di browser
+const MAX_SIDE = 1600;
+
+/** Kecilkan foto besar (mis. dari kamera HP) sebelum diunggah. Bila gagal, kembalikan file asli. */
+async function shrink(f: File): Promise<File> {
+  if (f.size <= SHRINK_OVER) return f;
+  try {
+    const bmp = await createImageBitmap(f);
+    const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bmp.width * scale));
+    canvas.height = Math.max(1, Math.round(bmp.height * scale));
+    canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+    if (!blob || blob.size >= f.size) return f;
+    return new File([blob], f.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+  } catch {
+    return f;
+  }
+}
+
 export default function ImageUploader({ kind, endpoint, current, name, compact }: Props) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -44,11 +66,14 @@ export default function ImageUploader({ kind, endpoint, current, name, compact }
     if (input.current) input.current.value = "";
   }
 
-  function pick(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
+  async function pick(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = e.target.files?.[0];
     setConfirmDel(false);
-    if (!f) return;
-    const bad = check(f);
+    if (!picked) return;
+    // format dicek dulu; foto besar dikecilkan otomatis sebelum cek ukuran
+    const badType = picked.size === 0 ? MSG.empty : !(ACCEPT_TYPES as readonly string[]).includes(picked.type) || !EXT_RE.test(picked.name) ? MSG.type : null;
+    const f = badType ? picked : await shrink(picked);
+    const bad = badType ?? check(f);
     if (bad) {
       reset();
       setMsg({ type: "error", text: bad });
