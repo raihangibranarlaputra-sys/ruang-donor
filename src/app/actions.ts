@@ -220,6 +220,44 @@ export async function createEvent(fd: FormData) {
   go("/admin/kegiatan", "ok", `Kegiatan dipublikasikan${assigned ? `, ${assigned} petugas ditugaskan` : ". Belum ada petugas yang ditugaskan: atur di menu Kelola Petugas agar tiketnya bisa dipindai"}. Gambar kegiatan bisa ditambahkan lewat tombol Upload Gambar pada kegiatan di daftar.`);
 }
 
+export async function updateEvent(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = z.string().uuid().parse(str(fd, "id"));
+  const back = `/admin/kegiatan/${id}`;
+  const raw = Object.fromEntries(fd);
+  if (!raw.quota) delete raw.quota;
+  const parsed = eventSchema.safeParse(raw);
+  if (!parsed.success) go(back, "error", parsed.error.issues[0]!.message);
+  const d = parsed.data!;
+  const startsAt = wib(d.startsAt), endsAt = wib(d.endsAt);
+  if (!(endsAt > startsAt)) go(back, "error", "Waktu selesai harus setelah waktu mulai.");
+
+  const old = await prisma.donationEvent.findUniqueOrThrow({
+    where: { id },
+    include: { registrations: { where: { status: { not: "CANCELLED" } }, select: { userId: true } } },
+  });
+  if (d.quota && d.quota < old.registrations.length) go(back, "error", `Kuota tidak boleh kurang dari jumlah peserta terdaftar (${old.registrations.length}).`);
+
+  await prisma.donationEvent.update({
+    where: { id },
+    data: {
+      title: d.title, organizer: d.organizer || null, locationName: d.locationName, address: d.address || null,
+      startsAt, endsAt, quota: d.quota ?? null, description: d.description || null,
+    },
+  });
+  await prisma.auditLog.create({ data: { actorId: admin.id, action: "EVENT_UPDATE", entity: "donation_events", entityId: id } });
+  // Peserta diberi tahu hanya bila jadwal atau lokasinya berubah.
+  const moved = +old.startsAt !== +startsAt || +old.endsAt !== +endsAt || old.locationName !== d.locationName;
+  if (moved && old.registrations.length) {
+    await prisma.notification.createMany({
+      data: old.registrations.map((r) => ({ userId: r.userId, type: "EVENT" as const, title: "Jadwal atau lokasi kegiatan berubah", body: `Cek jadwal terbaru "${d.title}".`, link: "/kegiatan" })),
+    });
+  }
+  revalidatePath("/kegiatan");
+  revalidatePath("/");
+  go("/admin/kegiatan", "ok", "Perubahan kegiatan disimpan.");
+}
+
 export async function setEventStatus(fd: FormData) {
   const admin = await requireAdmin();
   const idP = z.string().uuid().safeParse(str(fd, "id"));
