@@ -5,7 +5,8 @@ import { requireUser } from "@/lib/auth";
 import { markNotificationsRead } from "@/app/actions";
 import { BloodBadge, Icon, SectionHead, Stat } from "@/components/ui";
 import { DONOR_INTERVAL_DAYS } from "@/lib/blood";
-import { todayWib } from "@/lib/self-donation";
+import { countdownDonor, ensureDonorReminder } from "@/lib/pengingat";
+import { fmtDay, todayWib } from "@/lib/self-donation";
 import { fmtDate, timeAgo } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -16,8 +17,14 @@ export default async function DashboardPage() {
   // awal tahun menurut WIB, bukan zona waktu server
   const yearStart = new Date(`${todayWib().slice(0, 4)}-01-01T00:00:00+07:00`);
 
-  const [profile, notifications, tips] = await Promise.all([
-    prisma.donorProfile.findUnique({ where: { userId: user.id } }),
+  const profile = await prisma.donorProfile.findUnique({ where: { userId: user.id } });
+  // donor terakhir: dari profil, atau dari donor selesai terbaru bila profil belum terisi
+  const lastDone = profile
+    ? profile.lastDonationDate ?? (await prisma.donation.findFirst({ where: { donorId: profile.id, status: "COMPLETED" }, orderBy: { donatedAt: "desc" }, select: { donatedAt: true } }))?.donatedAt ?? null
+    : null;
+  const countdown = countdownDonor(lastDone);
+  await ensureDonorReminder(user.id, countdown); // sebelum notifikasi dibaca, supaya langsung tampil
+  const [notifications, tips] = await Promise.all([
     prisma.notification.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 5 }),
     prisma.healthTip.findMany({ where: { isActive: true }, orderBy: { createdAt: "desc" }, take: 5 }),
   ]);
@@ -29,9 +36,7 @@ export default async function DashboardPage() {
       ])
     : [0, 0, []];
 
-  const lastDate = profile?.lastDonationDate ?? recent[0]?.donatedAt ?? null;
-  const days = lastDate ? Math.floor((Date.now() - new Date(lastDate).getTime()) / 86400000) : null;
-  const wait = days === null ? 0 : Math.max(0, DONOR_INTERVAL_DAYS - days);
+  const wait = countdown?.daysLeft ?? 0;
   const statusText = !profile ? "Belum terdaftar" : !profile.isAvailable ? "Nonaktif" : wait > 0 ? `${wait} hari lagi` : "Siap donor";
   const unread = notifications.filter((n) => !n.isRead).length;
 
@@ -57,6 +62,40 @@ export default async function DashboardPage() {
         <Stat icon={<Icon name="calendar" />} value={thisYear} label="Donor Tahun Ini" />
         <Stat icon={<Icon name="heart" />} value={statusText} label="Status Donor" />
       </section>
+
+      {profile && (
+        <section className="card p-5" aria-labelledby="donor-berikutnya">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="donor-berikutnya" className="font-extrabold">Donor Berikutnya</h2>
+              {!countdown ? (
+                <p className="text-sm text-muted">Kamu belum pernah donor. Kamu bisa donor kapan saja, asalkan sehat dan memenuhi syarat.</p>
+              ) : countdown.daysLeft > 0 ? (
+                <p className="text-sm text-muted">Kamu bisa donor lagi pada <strong className="text-ink">{fmtDay(countdown.next)}</strong> (jarak minimal {DONOR_INTERVAL_DAYS} hari dari donor terakhir).</p>
+              ) : (
+                <p className="text-sm text-muted">Masa tunggu {DONOR_INTERVAL_DAYS} hari sudah selesai. Kamu sudah boleh donor lagi!</p>
+              )}
+            </div>
+            {countdown && (
+              <div className="text-right">
+                <div className="text-3xl font-extrabold leading-none text-brand-600">{countdown.daysLeft > 0 ? countdown.daysLeft : "Siap"}</div>
+                <div className="text-xs text-muted">{countdown.daysLeft > 0 ? "hari lagi" : "donor"}</div>
+              </div>
+            )}
+          </div>
+          {countdown && (
+            <div className="mt-4">
+              <div className="h-2.5 overflow-hidden rounded-full bg-brand-100" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={countdown.percent} aria-label="Kemajuan masa tunggu donor">
+                <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${countdown.percent}%` }} />
+              </div>
+              <div className="mt-1 flex justify-between text-[11px] text-muted"><span>Donor terakhir: {fmtDay(countdown.last)}</span><span>{countdown.percent}%</span></div>
+            </div>
+          )}
+          {(!countdown || countdown.daysLeft === 0) && profile.isAvailable && (
+            <Link href="/dashboard/mandiri" className="btn btn-primary mt-4">Jadwalkan Donor</Link>
+          )}
+        </section>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         <section className="card p-5">
