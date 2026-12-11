@@ -3,7 +3,8 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { markNotificationsRead } from "@/app/actions";
-import { BloodBadge, Icon, SectionHead, Stat } from "@/components/ui";
+import { Avatar, BloodBadge, Icon, SectionHead, Stat } from "@/components/ui";
+import { fileUrl } from "@/lib/files";
 import { BarChart } from "@/components/charts";
 import { DONOR_INTERVAL_DAYS, STATUS_LABEL } from "@/lib/blood";
 import { badgeProgress } from "@/lib/badges";
@@ -58,9 +59,12 @@ export default async function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-extrabold">Halo, {user.name}!</h1>
-        <p className="text-sm text-muted">Terima kasih sudah menjadi bagian dari Ruang Donor.</p>
+      <header className="flex items-center gap-4">
+        <Avatar name={user.name} url={fileUrl(user.avatarUrl)} size={56} />
+        <div>
+          <h1 className="text-2xl font-extrabold">Halo, {user.name}!</h1>
+          <p className="text-sm text-muted">Terima kasih sudah menjadi bagian dari Ruang Donor.</p>
+        </div>
       </header>
 
       {!profile && (
