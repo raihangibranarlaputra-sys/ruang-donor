@@ -32,6 +32,7 @@ erDiagram
     blood_requests ||--o{ blood_request_responses : "ditanggapi (alur lama, tidak dipakai lagi)"
     blood_requests ||--o{ donations : "dipenuhi lewat"
     blood_requests |o--o{ self_donations : "jadwal donor untuk permintaan"
+    users |o--o{ blood_stocks : "Admin terakhir mengubah stok"
     donation_events ||--o{ event_registrations : "peserta"
     donation_events ||--o{ donations : "hasil"
 
@@ -128,6 +129,12 @@ erDiagram
         uuid donation_id FK "UK, terisi saat selesai"
         uuid request_id FK "kosong = donor mandiri biasa"
     }
+    blood_stocks {
+        uuid id PK
+        enum blood_type UK "satu baris per golongan"
+        int units "jumlah kantong, minimal 0"
+        uuid updated_by_id FK "Admin"
+    }
     notifications {
         uuid id PK
         uuid user_id FK
@@ -202,6 +209,7 @@ Panel Developer membaca view ini saja. Role database `bloodconnect_dev_stats` (l
 | Statistik beranda: Pendonor Terdaftar / Donasi Terkumpul / Kegiatan Donor | `COUNT` dari `donor_profiles`, `donations` (COMPLETED), `donation_events` |
 | Informasi Kegiatan / Kegiatan Mendatang / Daftar Sekarang | `donation_events`, `event_registrations` |
 | Buat Permintaan Darah / Permintaan Terbaru (Pending, Disetujui, Terpenuhi) | `blood_requests`, `hospitals`, `self_donations` |
+| Stok Darah (Admin mengisi, tampil di halaman Permintaan Darah) | `blood_stocks` |
 | Dashboard pendonor (Total Donor, Riwayat Donor Terakhir, Status, Tips) | `donations`, `donor_profiles`, `health_tips`, `notifications` |
 | Dashboard admin (Kelola Pengguna/Donor/Permintaan/Kegiatan/Laporan, grafik, golongan darah) | semua tabel + `audit_logs`; grafik memakai `GROUP BY` |
 | Login (nomor HP) / sesi | `users`, `sessions` |
