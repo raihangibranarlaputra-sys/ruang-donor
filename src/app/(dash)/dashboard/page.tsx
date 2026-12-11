@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { markNotificationsRead } from "@/app/actions";
 import { BloodBadge, Icon, SectionHead, Stat } from "@/components/ui";
+import { BarChart } from "@/components/charts";
 import { DONOR_INTERVAL_DAYS } from "@/lib/blood";
 import { countdownDonor, ensureDonorReminder } from "@/lib/pengingat";
 import { fmtDay, todayWib } from "@/lib/self-donation";
@@ -36,6 +37,16 @@ export default async function DashboardPage() {
       ])
     : [0, 0, []];
 
+  // donor selesai tahun ini per bulan (bulan menurut WIB)
+  const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  const yearDonations = profile
+    ? await prisma.donation.findMany({ where: { donorId: profile.id, status: "COMPLETED", donatedAt: { gte: yearStart } }, select: { donatedAt: true } })
+    : [];
+  const perBulan = BULAN.map((label) => ({ label, value: 0 }));
+  for (const d of yearDonations) {
+    const m = Number(todayWib(d.donatedAt).slice(5, 7)) - 1;
+    if (perBulan[m]) perBulan[m].value += 1;
+  }
   const wait = countdown?.daysLeft ?? 0;
   const statusText = !profile ? "Belum terdaftar" : !profile.isAvailable ? "Nonaktif" : wait > 0 ? `${wait} hari lagi` : "Siap donor";
   const unread = notifications.filter((n) => !n.isRead).length;
@@ -94,6 +105,13 @@ export default async function DashboardPage() {
           {(!countdown || countdown.daysLeft === 0) && profile.isAvailable && (
             <Link href="/dashboard/mandiri" className="btn btn-primary mt-4">Jadwalkan Donor</Link>
           )}
+        </section>
+      )}
+
+      {profile && total > 0 && (
+        <section className="card p-5">
+          <h2 className="mb-2 font-extrabold">Donor Saya per Bulan <span className="text-xs font-medium text-muted">({todayWib().slice(0, 4)})</span></h2>
+          <BarChart data={perBulan} unit="donor" label={`Donor saya per bulan tahun ${todayWib().slice(0, 4)}`} />
         </section>
       )}
 
