@@ -111,6 +111,12 @@ export default async function PermintaanDarahPage({ searchParams }: { searchPara
                         {r.unitsNeeded} kantong • {URGENCY_LABEL[r.urgency]} • {timeAgo(r.createdAt, now)}
                         {r.neededBy ? ` • butuh sebelum ${fmtDate(r.neededBy)}` : ""}
                       </div>
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <div className="h-1.5 w-24 overflow-hidden rounded-full bg-brand-100" role="progressbar" aria-valuemin={0} aria-valuemax={r.unitsNeeded} aria-valuenow={Math.min(r.unitsFilled, r.unitsNeeded)} aria-label="Kantong terpenuhi">
+                          <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(100, Math.round((r.unitsFilled / Math.max(1, r.unitsNeeded)) * 100))}%` }} />
+                        </div>
+                        <span className="text-[11px] text-muted">{Math.min(r.unitsFilled, r.unitsNeeded)}/{r.unitsNeeded} kantong terpenuhi</span>
+                      </div>
                     </div>
                     <StatusBadge status={r.status} />
                     {control}
