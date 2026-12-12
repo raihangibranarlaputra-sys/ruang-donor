@@ -1,76 +1,52 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireMedic } from "@/lib/auth";
 import { Flash } from "@/components/ui";
-import { fmtDate } from "@/lib/format";
-import { BLOOD_LABEL } from "@/lib/blood";
-import { completeSelfDonation, deferSelfDonation } from "@/app/_actions/mandiri";
-import { parseDay, todayWib } from "@/lib/self-donation";
+import { fmtDate, fmtTimeRange } from "@/lib/format";
 
-export const metadata: Metadata = { title: "Donor Mandiri" };
+export const metadata: Metadata = { title: "Kegiatan Petugas Medis" };
 export const dynamic = "force-dynamic";
 
-export default async function MedisMandiri({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
-  await requireMedic(); // semua petugas medis aktif boleh menangani donor mandiri
+export default async function MedisHome({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const medic = await requireMedic();
   const { ok, error } = await searchParams;
-  const today = parseDay(todayWib())!;
-  // antrian: semua pendonor yang sudah didaftarkan Staff dan belum diperiksa. Antrian hari sebelumnya
-  // tetap tampil (paling atas) supaya bisa diselesaikan atau ditunda, bukan hilang dari layar.
-  const rows = await prisma.selfDonation.findMany({
-    where: { status: "CHECKED_IN" },
-    orderBy: [{ queueDate: "asc" }, { hospital: { name: "asc" } }, { queueNumber: "asc" }], take: 100,
-    select: {
-      id: true, queueNumber: true, queueDate: true,
-      hospital: { select: { name: true } },
-      request: { select: { bloodType: true } },
-      user: { select: { name: true, donorProfile: { select: { bloodType: true, lastDonationDate: true } } } },
-    },
+  const rows = await prisma.eventAssignment.findMany({
+    where: { userId: medic.id, event: { status: { not: "DRAFT" } } },
+    orderBy: { event: { startsAt: "desc" } }, take: 30,
+    select: { event: { select: { id: true, title: true, locationName: true, startsAt: true, endsAt: true } } },
   });
+  const counts = await Promise.all(rows.map(async ({ event }) => ({
+    id: event.id,
+    waiting: await prisma.screeningSubmission.count({ where: { eventId: event.id, status: { not: "REVIEWED" }, registration: { ticket: { checkedInAt: { not: null } } } } }),
+    reviewed: await prisma.screeningSubmission.count({ where: { eventId: event.id, status: "REVIEWED" } }),
+    donated: await prisma.donation.count({ where: { eventId: event.id, status: "COMPLETED" } }),
+  })));
 
   return (
     <div className="mx-auto max-w-4xl">
-      <h1 className="mb-1 text-2xl font-extrabold">Antrian Donor Mandiri</h1>
-      <p className="mb-4 text-sm text-muted">
-        Pendonor yang sudah didaftarkan Staff, urut menurut nomor antrian di tiap lokasi. Setelah pemeriksaan: tekan &quot;Donor selesai&quot; hanya bila darahnya benar-benar diambil; tekan &quot;Tunda&quot; bila pendonor belum layak.
-      </p>
+      <h1 className="mb-1 text-2xl font-extrabold">Kegiatan yang jadi tanggung jawabmu</h1>
+      <p className="mb-4 text-sm text-muted">Kamu hanya melihat screening peserta yang sudah check-in di kegiatan yang ditugaskan padamu.</p>
       <Flash ok={ok} error={error} />
-      <div className="card overflow-x-auto">
-        <table className="w-full min-w-[640px] text-left text-sm">
-          <thead className="bg-brand-50 text-xs uppercase text-muted">
-            <tr><th className="px-4 py-3">Antrian</th><th className="px-4 py-3">Pendonor</th><th className="px-4 py-3">Gol. darah</th><th className="px-4 py-3">Lokasi</th><th className="px-4 py-3">Donor terakhir</th><th className="px-4 py-3" /></tr>
-          </thead>
-          <tbody className="divide-y divide-brand-100">
-            {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-muted">Belum ada pendonor dalam antrian.</td></tr>}
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td className="px-4 py-3">
-                  <div className="text-lg font-extrabold">{r.queueNumber}</div>
-                  {r.queueDate && r.queueDate < today && <div className="text-xs font-semibold text-rose-700">{fmtDate(r.queueDate)} (belum diperiksa)</div>}
-                </td>
-                <td className="px-4 py-3">
-                  {r.user.name}
-                  {r.request && <span className="block text-xs font-semibold text-brand-700">Untuk permintaan darah {BLOOD_LABEL[r.request.bloodType]}</span>}
-                </td>
-                <td className="px-4 py-3">{r.user.donorProfile ? BLOOD_LABEL[r.user.donorProfile.bloodType] : "—"}</td>
-                <td className="px-4 py-3">{r.hospital.name}</td>
-                <td className="px-4 py-3">{r.user.donorProfile?.lastDonationDate ? fmtDate(r.user.donorProfile.lastDonationDate) : "Belum pernah"}</td>
-                <td className="px-4 py-3">
-                  <div className="flex justify-end gap-2">
-                    <form action={deferSelfDonation}>
-                      <input type="hidden" name="id" value={r.id} />
-                      <button type="submit" className="btn btn-outline !px-3 !py-1 text-xs">Tunda</button>
-                    </form>
-                    <form action={completeSelfDonation}>
-                      <input type="hidden" name="id" value={r.id} />
-                      <button type="submit" className="btn btn-primary !px-3 !py-1 text-xs">Donor selesai</button>
-                    </form>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {rows.length === 0 ? (
+        <div className="card p-10 text-center text-sm text-muted">Belum ada kegiatan yang ditugaskan. Hubungi Admin.</div>
+      ) : (
+        <ul className="space-y-3">
+          {rows.map(({ event: e }) => {
+            const c = counts.find((x) => x.id === e.id)!;
+            return (
+              <li key={e.id} className="card flex flex-wrap items-center justify-between gap-3 p-4">
+                <div>
+                  <div className="font-bold">{e.title}</div>
+                  <div className="text-xs text-muted">{fmtDate(e.startsAt)} • {fmtTimeRange(e.startsAt, e.endsAt)} • {e.locationName}</div>
+                  <div className="mt-1 text-xs">Perlu ditinjau: <span className="font-semibold">{c.waiting}</span> • Sudah ditinjau: <span className="font-semibold">{c.reviewed}</span> • Donor selesai: <span className="font-semibold">{c.donated}</span></div>
+                </div>
+                <Link href={`/medis/kegiatan/${e.id}`} className="btn btn-primary !px-4 !py-1.5">Buka Daftar Peserta</Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
