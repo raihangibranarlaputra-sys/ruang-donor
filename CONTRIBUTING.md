@@ -8,7 +8,7 @@ Terima kasih sudah ikut mengembangkan Ruang Donor.
 2. Buat branch baru dari `main`, beri nama sesuai isi pekerjaan:
    `feat/nama-fitur`, `fix/nama-bug`, `docs/nama-dokumen`.
 3. Kerjakan perubahan kecil dan fokus, satu tujuan per commit.
-4. Jalankan `npm run typecheck` sebelum push.
+4. Jalankan `npm run typecheck` dan `npm test` sebelum push.
 5. Push branch, lalu buat Pull Request ke `main` memakai template yang tersedia.
 6. Minta minimal satu anggota tim meninjau sebelum di-merge.
 

@@ -20,7 +20,7 @@ Ingin ikut berkontribusi? Baca **`CONTRIBUTING.md`**. Riwayat perubahan ada di *
    npm run db:seed        # data DEMO
    npm run dev:lan        # http://localhost:3000 dan http://<IP laptop>:3000 dari perangkat lain
    ```
-4. (Opsional) Cek tipe TypeScript sebelum commit: `npm run typecheck`.
+4. (Opsional) Cek tipe TypeScript dan jalankan tes otomatis sebelum commit: `npm run typecheck` dan `npm test`.
 
 ## Akun demo (password: `Demo12345!`)
 
@@ -50,7 +50,7 @@ Masuk memakai **nomor HP** (email lama tetap bisa).
 |---|---|
 | `/` | Beranda: statistik dari DB, kegiatan terdekat |
 | `/permintaan-darah`, `/permintaan-darah/baru` | Daftar permintaan terbaru (bisa difilter menurut golongan darah) + form buat permintaan (wajib unggah foto surat, diproses di UDD PMI Provinsi Lampung), tombol "Saya bisa bantu" (pilih tanggal lalu dapat QR); pemohon dapat membatalkan permintaannya sendiri |
-| `/kegiatan` | Kegiatan mendatang, daftar / batal daftar (pendaftaran dibatasi sesuai kuota kegiatan) |
+| `/kegiatan` | Kegiatan mendatang dan tab **Sudah Selesai** (riwayat), bisa dicari; daftar / batal daftar (dibatasi sesuai kuota kegiatan) |
 | `/tentang` | Tentang Ruang Donor, FAQ seputar donor (`#faq`), kontak (`#kontak`), dan kebijakan privasi (`#privasi`, masih draf) |
 | `/jadi-pendonor` | Pintasan: belum login → `/daftar`, sudah login → `/dashboard/profil` |
 | `/masuk`, `/daftar` | Autentikasi (bcrypt + sesi di tabel `sessions`) |
@@ -88,4 +88,4 @@ Foto profil dan gambar kegiatan: lihat `docs/UPLOAD-GAMBAR.md`. File disimpan di
 
 ## Belum ada (disarankan sebelum production)
 
-Akses dari internet (sengaja belum dikonfigurasi), verifikasi nomor HP lewat OTP (sengaja tidak memakai SMS), notifikasi email/WhatsApp, tes otomatis, dan finalisasi teks Kebijakan Privasi sesuai UU PDP (saat ini masih draf). Rate limiter bersifat memori proses (reset saat server restart, cukup untuk satu laptop).
+Akses dari internet (sengaja belum dikonfigurasi), verifikasi nomor HP lewat OTP (sengaja tidak memakai SMS), notifikasi email/WhatsApp, tes otomatis untuk alur halaman dan database (tes yang ada baru mencakup fungsi di `src/lib`), dan finalisasi teks Kebijakan Privasi sesuai UU PDP (saat ini masih draf). Rate limiter bersifat memori proses (reset saat server restart, cukup untuk satu laptop).
