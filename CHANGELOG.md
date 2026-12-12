@@ -5,6 +5,11 @@ Semua perubahan penting pada Ruang Donor dicatat di sini.
 ## [Belum dirilis]
 
 ### Ditambahkan
+- Tab Sudah Selesai (riwayat) di halaman Kegiatan, bisa dicari dengan kata kunci yang sama seperti kegiatan mendatang.
+- Tombol Duplikat di Kelola Kegiatan: menyalin kegiatan lama jadi Draft baru dengan jadwal digeser kelipatan 7 hari dan petugas yang sama; peserta dan gambar tidak ikut disalin.
+- Tombol Ekspor Excel dan CSV di halaman Pertumbuhan Pendonor (`/api/admin/statistik-export`): pendonor baru dan donor selesai per bulan, serta per tahun di berkas Excel.
+- Pencarian, filter peran dan status, serta halaman (25 per halaman) di Kelola Pengguna.
+- Tes otomatis (`npm test`) untuk fungsi di `src/lib` (nomor HP, stok darah, tiket, donor mandiri, statistik, penyamaran log, rate limiter, format), dijalankan di GitHub Actions.
 - Donor mandiri: pendonor memilih UDD PMI atau rumah sakit dan tanggal sendiri (`/dashboard/mandiri`) dan mendapat QR. Staff memindai QR dan mendaftarkan pendonor (`/staff/mandiri`), nomor antrian dibuat per lokasi per hari dengan struk yang bisa dicetak. Petugas medis memeriksa dari antrian (`/medis/mandiri`) lalu menyatakan selesai atau menunda; riwayat, leaderboard, dan badge ikut terbarui. Tabel baru `self_donations`.
 - Stok darah per golongan: Admin mengisi jumlah kantong di `/admin/stok` (stok di bawah 5 ditandai menipis, golongan yang belum diisi tampil "Belum diisi"), dan stok tampil di halaman Permintaan Darah. Tabel baru `blood_stocks`; setiap perubahan dicatat di audit log.
 - Tips kesehatan di dashboard pendonor, beserta data demo dan pengelolaannya oleh Admin (`/admin/tips`).
@@ -29,6 +34,8 @@ Semua perubahan penting pada Ruang Donor dicatat di sini.
 - README diperbarui (halaman dan fitur terbaru, daftar "Belum ada").
 
 ### Diperbaiki
+- Nomor HP berformat `+62 812 3456 7890` (dengan spasi) kini ikut disamarkan di log error; sebelumnya lolos.
+- Kegiatan yang waktu selesainya sudah lewat tidak bisa dibuat, dan kegiatan yang masih dipublikasikan tidak bisa diedit ke masa lalu.
 - Pendaftaran kegiatan tidak lagi bisa melebihi kuota.
 - Validasi tanggal dibutuhkan pada permintaan darah.
 - `unitsFilled` di-reset ketika status permintaan keluar dari FULFILLED.
