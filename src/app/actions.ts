@@ -280,6 +280,37 @@ export async function updateEvent(fd: FormData) {
   go("/admin/kegiatan", "ok", "Perubahan kegiatan disimpan.");
 }
 
+/** Salin kegiatan lama jadi kegiatan baru berstatus Draft (belum tampil ke publik). Jadwal digeser kelipatan 7 hari ke depan; peserta, gambar, dan status tidak ikut disalin. */
+export async function duplicateEvent(fd: FormData) {
+  const admin = await requireAdmin();
+  const idP = z.string().uuid().safeParse(str(fd, "id"));
+  if (!idP.success) go("/admin/kegiatan", "error", "Data tidak valid.");
+  const src = await prisma.donationEvent.findUnique({
+    where: { id: idP.data! },
+    include: { assignments: { where: { user: { status: "ACTIVE", role: { in: ["STAFF", "MEDIC"] } } }, select: { userId: true } } },
+  });
+  if (!src) go("/admin/kegiatan", "error", "Kegiatan tidak ditemukan.");
+  const e = src!;
+
+  const DAY = 24 * 3600e3, WEEK = 7 * DAY;
+  const weeks = Math.max(1, Math.ceil((Date.now() + DAY - +e.startsAt) / WEEK));
+  const title = `${e.title.slice(0, 185)} (Salinan)`;
+  const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 150)}-${randomBytes(2).toString("hex")}`;
+  const copy = await prisma.donationEvent.create({
+    data: {
+      slug, title, organizer: e.organizer, locationName: e.locationName, address: e.address, city: e.city,
+      latitude: e.latitude, longitude: e.longitude, quota: e.quota, description: e.description,
+      startsAt: new Date(+e.startsAt + weeks * WEEK), endsAt: new Date(+e.endsAt + weeks * WEEK),
+      status: "DRAFT", createdById: admin.id,
+    },
+  });
+  if (e.assignments.length) {
+    await prisma.eventAssignment.createMany({ data: e.assignments.map((a) => ({ eventId: copy.id, userId: a.userId, createdById: admin.id })), skipDuplicates: true });
+  }
+  await prisma.auditLog.create({ data: { actorId: admin.id, action: "EVENT_DUPLICATE", entity: "donation_events", entityId: copy.id, metadata: { from: e.id } } });
+  go(`/admin/kegiatan/${copy.id}`, "ok", `Salinan dibuat sebagai Draft (jadwal digeser ${weeks} minggu). Periksa tanggalnya, lalu ubah status jadi Dipublikasi di daftar kegiatan.`);
+}
+
 export async function setEventStatus(fd: FormData) {
   const admin = await requireAdmin();
   const idP = z.string().uuid().safeParse(str(fd, "id"));
