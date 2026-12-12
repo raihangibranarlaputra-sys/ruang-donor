@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/auth";
 import { BLOOD_LABEL } from "@/lib/blood";
+import { badgeProgress } from "@/lib/badges";
 import { fmtDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -24,12 +25,19 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const donation = await prisma.donation.findFirst({
     where: { id, status: "COMPLETED", donor: { userId: auth.user.id } },
     select: {
-      id: true, donatedAt: true, units: true,
+      id: true, donorId: true, donatedAt: true, units: true,
       donor: { select: { bloodType: true } },
       hospital: { select: { name: true } }, event: { select: { title: true } },
     },
   });
   if (!donation) return Response.json({ error: "Donor tidak ditemukan." }, { status: 404 });
+
+  // Donor ke-berapa: jumlah donor SELESAI milik pendonor ini sampai (dan termasuk) donor pada sertifikat ini.
+  const donorKe = await prisma.donation.count({
+    where: { donorId: donation.donorId, status: "COMPLETED", donatedAt: { lte: donation.donatedAt } },
+  });
+  const earned = badgeProgress(donorKe).earned;
+  const lencana = earned[earned.length - 1]?.name ?? "Donor Pertama";
 
   const logo = await sharp(await readFile(path.join(process.cwd(), "public", "logo.png"))).resize(150, 150, { fit: "inside" }).png().toBuffer();
   const logoUri = `data:image/png;base64,${logo.toString("base64")}`;
@@ -50,7 +58,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   <line x1="400" y1="640" x2="1200" y2="640" stroke="#ecc0c9" stroke-width="3"/>
   <text x="800" y="710" text-anchor="middle" font-size="30" fill="#17233c">atas kepeduliannya mendonorkan darah (golongan ${esc(BLOOD_LABEL[donation.donor.bloodType])})</text>
   <text x="800" y="760" text-anchor="middle" font-size="30" fill="#17233c">pada ${esc(fmtDate(donation.donatedAt))} di ${tempat}</text>
-  <text x="800" y="860" text-anchor="middle" font-size="26" font-style="italic" fill="#5f6b82">Satu langkah kecilmu bisa menyelamatkan nyawa.</text>
+  <text x="800" y="820" text-anchor="middle" font-size="34" font-weight="800" fill="#8f0f25">Donor ke-${donorKe} · Lencana ${esc(lencana)}</text>
+  <text x="800" y="895" text-anchor="middle" font-size="26" font-style="italic" fill="#5f6b82">Satu langkah kecilmu bisa menyelamatkan nyawa.</text>
   <text x="800" y="990" text-anchor="middle" font-size="22" fill="#5f6b82">No. ${esc(nomor)} · ${donation.units} kantong</text>
 </svg>`;
 
