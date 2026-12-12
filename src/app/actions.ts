@@ -213,6 +213,7 @@ export async function createEvent(fd: FormData) {
   const d = parsed.data!;
   const startsAt = wib(d.startsAt), endsAt = wib(d.endsAt);
   if (!(endsAt > startsAt)) go("/admin/kegiatan", "error", "Waktu selesai harus setelah waktu mulai.");
+  if (endsAt < new Date()) go("/admin/kegiatan", "error", "Waktu selesai sudah lewat, kegiatan tidak akan tampil. Periksa tanggal dan tahunnya.");
 
   const slug = `${d.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 150)}-${randomBytes(2).toString("hex")}`;
   const ev = await prisma.donationEvent.create({
@@ -255,6 +256,8 @@ export async function updateEvent(fd: FormData) {
     where: { id },
     include: { registrations: { where: { status: { not: "CANCELLED" } }, select: { userId: true } } },
   });
+  // Kegiatan yang masih dipublikasikan tidak boleh "dipindah" ke masa lalu (biasanya salah ketik tahun); untuk menutupnya, ubah status jadi Selesai.
+  if (old.status === "PUBLISHED" && endsAt < new Date()) go(back, "error", "Waktu selesai sudah lewat. Untuk menutup kegiatan, ubah statusnya menjadi Selesai.");
   if (d.quota && d.quota < old.registrations.length) go(back, "error", `Kuota tidak boleh kurang dari jumlah peserta terdaftar (${old.registrations.length}).`);
 
   await prisma.donationEvent.update({
