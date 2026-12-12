@@ -25,14 +25,20 @@ export default async function AdminStatistik({ searchParams }: { searchParams: P
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold">Statistik Perkembangan Pendonor</h1>
-          <p className="text-sm text-muted">Pertumbuhan jumlah pendonor baru dan donor selesai, per bulan dan per tahun (WIB). Rincian per golongan darah dan ekspor ada di <Link href="/admin/laporan" className="font-semibold text-brand-600 hover:underline">Laporan Donor</Link>.</p>
+          <p className="text-sm text-muted">Pertumbuhan jumlah pendonor baru dan donor selesai, per bulan dan per tahun (WIB). Rincian per golongan darah ada di <Link href="/admin/laporan" className="font-semibold text-brand-600 hover:underline">Laporan Donor</Link>.</p>
         </div>
-        <nav aria-label="Pilih tahun" className="flex flex-wrap gap-2">
-          {years.map((y) => (
-            <Link key={y} href={`/admin/statistik?tahun=${y}`} aria-current={y === year ? "page" : undefined}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold ${y === year ? "border-brand-600 bg-brand-600 text-white" : "border-brand-200 text-brand-700 hover:bg-brand-50"}`}>{y}</Link>
-          ))}
-        </nav>
+        <div className="flex flex-col gap-2 sm:items-end">
+          <nav aria-label="Pilih tahun" className="flex flex-wrap gap-2">
+            {years.map((y) => (
+              <Link key={y} href={`/admin/statistik?tahun=${y}`} aria-current={y === year ? "page" : undefined}
+                className={`rounded-full border px-3 py-1 text-xs font-semibold ${y === year ? "border-brand-600 bg-brand-600 text-white" : "border-brand-200 text-brand-700 hover:bg-brand-50"}`}>{y}</Link>
+            ))}
+          </nav>
+          <div className="flex flex-wrap gap-2">
+            <a href={`/api/admin/statistik-export?tahun=${year}&format=xlsx`} className="btn btn-primary !px-3 !py-1.5 text-xs">Ekspor Excel</a>
+            <a href={`/api/admin/statistik-export?tahun=${year}&format=csv`} className="btn btn-outline !px-3 !py-1.5 text-xs">Ekspor CSV</a>
+          </div>
+        </div>
       </header>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Ringkasan">
