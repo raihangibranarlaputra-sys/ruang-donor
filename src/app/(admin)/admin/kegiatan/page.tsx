@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import { createEvent, setEventStatus } from "@/app/actions";
+import { createEvent, duplicateEvent, setEventStatus } from "@/app/actions";
 import { Flash } from "@/components/ui";
 import ImageUploader from "@/components/ImageUploader";
 import { fileUrl } from "@/lib/files";
@@ -77,7 +77,13 @@ export default async function AdminKegiatan({ searchParams }: { searchParams: Pr
               <div className="mt-3">
                 <ImageUploader kind="event" endpoint={`/api/events/${e.id}/image`} current={fileUrl(e.imageUrl)} name={e.title} compact />
               </div>
-              <Link href={`/admin/kegiatan/${e.id}`} className="mt-3 inline-block text-xs font-semibold text-brand-700 hover:underline">Edit kegiatan</Link>
+              <div className="mt-3 flex items-center gap-4">
+                <Link href={`/admin/kegiatan/${e.id}`} className="text-xs font-semibold text-brand-700 hover:underline">Edit kegiatan</Link>
+                <form action={duplicateEvent}>
+                  <input type="hidden" name="id" value={e.id} />
+                  <button className="text-xs font-semibold text-brand-700 hover:underline">Duplikat</button>
+                </form>
+              </div>
               <form action={setEventStatus} className="mt-3 flex gap-2">
                 <input type="hidden" name="id" value={e.id} />
                 <select name="status" defaultValue={e.status === "ONGOING" || e.status === "DRAFT" ? "PUBLISHED" : e.status} aria-label="Status baru" className="input !w-auto !py-1.5">

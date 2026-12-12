@@ -13,10 +13,10 @@ export const dynamic = "force-dynamic";
 // Nilai input datetime-local dalam WIB (UTC+7).
 const toWibInput = (d: Date) => new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 16);
 
-export default async function EditKegiatan({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
+export default async function EditKegiatan({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   await requireAdmin();
   const { id } = await params;
-  const { error } = await searchParams;
+  const { ok, error } = await searchParams;
   if (!z.string().uuid().safeParse(id).success) notFound();
   const e = await prisma.donationEvent.findUnique({ where: { id } });
   if (!e) notFound();
@@ -25,7 +25,7 @@ export default async function EditKegiatan({ params, searchParams }: { params: P
     <div className="mx-auto max-w-2xl">
       <Link href="/admin/kegiatan" className="text-sm font-semibold text-brand-600 hover:underline">← Kembali</Link>
       <h1 className="mb-4 mt-2 text-2xl font-extrabold">Edit Kegiatan</h1>
-      <Flash error={error} />
+      <Flash ok={ok} error={error} />
       <form action={updateEvent} className="card space-y-4 p-5">
         <input type="hidden" name="id" value={e.id} />
         <div><label className="label" htmlFor="title">Judul</label><input id="title" name="title" required minLength={5} maxLength={200} defaultValue={e.title} className="input" /></div>
