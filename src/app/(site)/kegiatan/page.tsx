@@ -9,8 +9,10 @@ import { dayOf, fmtTimeRange, monthShort } from "@/lib/format";
 export const metadata: Metadata = { title: "Kegiatan Donor Darah" };
 export const dynamic = "force-dynamic";
 
-export default async function KegiatanPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; q?: string | string[] }> }) {
-  const { ok, error, q: qParam } = await searchParams;
+export default async function KegiatanPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; q?: string | string[]; tab?: string | string[] }> }) {
+  const { ok, error, q: qParam, tab: tabParam } = await searchParams;
+  // tab "selesai" = riwayat kegiatan (sudah berakhir atau ditutup Admin); selain itu = kegiatan mendatang
+  const riwayat = (Array.isArray(tabParam) ? tabParam[0] : tabParam) === "selesai";
   // kata kunci pencarian: dirapikan dan dibatasi 80 karakter
   const q = (Array.isArray(qParam) ? qParam[0] : qParam)?.trim().replace(/\s+/g, " ").slice(0, 80) ?? "";
   // Tiap kata harus cocok (urutan bebas) di salah satu kolom. % _ \ diperlakukan sebagai huruf biasa, bukan karakter pengganti LIKE.
@@ -19,11 +21,12 @@ export default async function KegiatanPage({ searchParams }: { searchParams: Pro
   const user = await getCurrentUser();
   const events = await prisma.donationEvent.findMany({
     where: {
-      status: "PUBLISHED",
-      endsAt: { gte: new Date() },
+      ...(riwayat
+        ? { OR: [{ status: "FINISHED" as const }, { status: "PUBLISHED" as const, endsAt: { lt: new Date() } }] }
+        : { status: "PUBLISHED" as const, endsAt: { gte: new Date() } }),
       ...(words.length ? { AND: words.map((w) => ({ OR: FIELDS.map((f) => ({ [f]: { contains: w, mode: "insensitive" as const } })) })) } : {}),
     },
-    orderBy: { startsAt: "asc" },
+    orderBy: { startsAt: riwayat ? "desc" : "asc" },
     take: 21, // 1 lebih banyak untuk tahu apakah masih ada hasil lain
     include: {
       _count: { select: { registrations: { where: { status: { not: "CANCELLED" } } } } },
@@ -44,7 +47,15 @@ export default async function KegiatanPage({ searchParams }: { searchParams: Pro
         </div>
       </section>
 
-      <form action="/kegiatan" method="get" role="search" className="mt-6 flex flex-col gap-2 sm:flex-row">
+      <nav aria-label="Jenis kegiatan" className="mt-6 flex gap-2">
+        {[{ label: "Mendatang", href: "/kegiatan", on: !riwayat }, { label: "Sudah Selesai", href: "/kegiatan?tab=selesai", on: riwayat }].map((t) => (
+          <Link key={t.label} href={t.href} aria-current={t.on ? "page" : undefined}
+            className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${t.on ? "border-brand-600 bg-brand-600 text-white" : "border-brand-200 text-brand-700 hover:bg-brand-50"}`}>{t.label}</Link>
+        ))}
+      </nav>
+
+      <form action="/kegiatan" method="get" role="search" className="mt-4 flex flex-col gap-2 sm:flex-row">
+        {riwayat && <input type="hidden" name="tab" value="selesai" />}
         <label htmlFor="q" className="sr-only">Cari kegiatan donor darah</label>
         <input
           id="q"
@@ -56,11 +67,11 @@ export default async function KegiatanPage({ searchParams }: { searchParams: Pro
           className="input flex-1"
         />
         <button className="btn btn-primary"><Icon name="search" className="h-4 w-4" /> Cari</button>
-        {q && <Link href="/kegiatan" className="btn btn-outline">Reset</Link>}
+        {q && <Link href={riwayat ? "/kegiatan?tab=selesai" : "/kegiatan"} className="btn btn-outline">Reset</Link>}
       </form>
 
       <h2 className="mb-4 mt-8 text-lg font-extrabold">
-        {q ? `Hasil pencarian “${q}” (${more ? "20+" : events.length})` : "Kegiatan Mendatang"}
+        {q ? `Hasil pencarian “${q}” (${more ? "20+" : events.length})` : riwayat ? "Kegiatan yang Sudah Selesai" : "Kegiatan Mendatang"}
       </h2>
       <Flash ok={ok} error={error} />
 
@@ -69,10 +80,10 @@ export default async function KegiatanPage({ searchParams }: { searchParams: Pro
           {q ? (
             <>
               Tidak ada kegiatan yang cocok dengan “{q}”.{" "}
-              <Link href="/kegiatan" className="font-semibold text-brand-600 hover:underline">Lihat semua kegiatan</Link>
+              <Link href={riwayat ? "/kegiatan?tab=selesai" : "/kegiatan"} className="font-semibold text-brand-600 hover:underline">Lihat semua kegiatan</Link>
             </>
           ) : (
-            "Belum ada kegiatan mendatang."
+            riwayat ? "Belum ada kegiatan yang selesai." : "Belum ada kegiatan mendatang."
           )}
         </div>
       ) : (
@@ -105,7 +116,9 @@ export default async function KegiatanPage({ searchParams }: { searchParams: Pro
                 <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><Icon name="clock" className="h-4 w-4" /> {fmtTimeRange(e.startsAt, e.endsAt)}</p>
                 {e.quota && <p className="mt-1 text-xs text-muted">{e._count.registrations} / {e.quota} peserta</p>}
                 <div className="mt-auto pt-4">
-                  {!user ? (
+                  {riwayat ? (
+                    <Link href={`/kegiatan/${e.slug}`} className="btn btn-outline w-full">Selesai · Lihat detail</Link>
+                  ) : !user ? (
                     <Link href="/masuk?next=/kegiatan" className="btn btn-outline w-full">Masuk untuk mendaftar</Link>
                   ) : user.role !== "USER" ? (
                     <p className="text-xs text-muted">Pendaftaran hanya untuk akun pendonor.</p>
