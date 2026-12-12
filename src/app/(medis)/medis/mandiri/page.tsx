@@ -22,6 +22,7 @@ export default async function MedisMandiri({ searchParams }: { searchParams: Pro
     select: {
       id: true, queueNumber: true, queueDate: true,
       hospital: { select: { name: true } },
+      request: { select: { bloodType: true } },
       user: { select: { name: true, donorProfile: { select: { bloodType: true, lastDonationDate: true } } } },
     },
   });
@@ -46,7 +47,10 @@ export default async function MedisMandiri({ searchParams }: { searchParams: Pro
                   <div className="text-lg font-extrabold">{r.queueNumber}</div>
                   {r.queueDate && r.queueDate < today && <div className="text-xs font-semibold text-rose-700">{fmtDate(r.queueDate)} (belum diperiksa)</div>}
                 </td>
-                <td className="px-4 py-3">{r.user.name}</td>
+                <td className="px-4 py-3">
+                  {r.user.name}
+                  {r.request && <span className="block text-xs font-semibold text-brand-700">Untuk permintaan darah {BLOOD_LABEL[r.request.bloodType]}</span>}
+                </td>
                 <td className="px-4 py-3">{r.user.donorProfile ? BLOOD_LABEL[r.user.donorProfile.bloodType] : "—"}</td>
                 <td className="px-4 py-3">{r.hospital.name}</td>
                 <td className="px-4 py-3">{r.user.donorProfile?.lastDonationDate ? fmtDate(r.user.donorProfile.lastDonationDate) : "Belum pernah"}</td>
