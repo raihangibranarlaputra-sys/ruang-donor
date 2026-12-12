@@ -4,7 +4,7 @@ export function sanitizeMessage(input: string): string {
     .replace(/postgres(?:ql)?:\/\/\S+/gi, "[db-url]")
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[email]")
     .replace(/(password|passwd|pwd|token|secret|authorization|cookie|jawaban|answers?)\s*[:=]\s*\S+/gi, "$1=[disembunyikan]")
-    .replace(/(?:\+?62|0)8[0-9][0-9\s-]{6,14}/g, "[hp]")
+    .replace(/(?:\+?62[\s-]?|0)8[0-9](?:[\s-]?[0-9]){6,12}/g, "[hp]")
     .replace(/\b[A-Za-z0-9_-]{24,}\b/g, "[token]")
     .replace(/\d{6,}/g, "[angka]")
     .replace(/\s+/g, " ")
