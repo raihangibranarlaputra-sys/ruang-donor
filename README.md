@@ -39,9 +39,9 @@ Masuk memakai **nomor HP** (email lama tetap bisa).
 | Peran | Boleh | Tidak boleh |
 |---|---|---|
 | **User** | profil, daftar kegiatan, isi screening sendiri, tiket QR, riwayat, badge, leaderboard, membuat & membatalkan permintaan darah sendiri, melihat tips kesehatan | halaman peran lain |
-| **Staff** | login, lihat kegiatan yang ditugaskan, pindai QR, check-in, daftarkan donor mandiri (antrian + struk), catat sampel darah pemohon | melihat/ubah screening, panel Developer, kelola akun, reset password |
+| **Staff** | login, lihat kegiatan yang ditugaskan, pindai QR, check-in, daftarkan donor mandiri (antrian + struk), catat sampel darah pemohon, catat serah terima darah (foto bukti wajib) | melihat/ubah screening, panel Developer, kelola akun, reset password |
 | **Petugas Medis** | tinjau screening peserta yang sudah check-in di kegiatannya, tandai donor selesai (termasuk donor mandiri dan donor untuk permintaan darah), nyatakan darah siap diambil | kelola akun, panel Developer |
-| **Admin** | kelola kegiatan, permintaan (periksa surat, setujui atau tolak), pengguna, tips kesehatan, buat akun Staff/Medis, penugasan | membaca screening, reset password, panel Developer |
+| **Admin** | kelola kegiatan, permintaan (periksa surat, setujui atau tolak, lihat foto serah terima darah), pengguna, tips kesehatan, buat akun Staff/Medis, penugasan | membaca screening, reset password, panel Developer |
 | **Developer** | statistik agregat, reset password (setelah verifikasi), status server/DB, error log, audit log, pratinjau User/Admin (simulasi) | membaca jawaban/kesehatan individual |
 
 ## Halaman
@@ -55,6 +55,7 @@ Masuk memakai **nomor HP** (email lama tetap bisa).
 | `/jadi-pendonor` | Pintasan: belum login → `/daftar`, sudah login → `/dashboard/profil` |
 | `/masuk`, `/daftar` | Autentikasi (bcrypt + sesi di tabel `sessions`) |
 | `/dashboard` (+ `riwayat`, `permintaan`, `profil`) | Dashboard pendonor, termasuk tips kesehatan |
+| `/staff/serah-terima` | Staff mencatat darah diserahkan ke pemohon (foto wajib, hanya Admin yang bisa melihatnya) |
 | `/admin` (+ `pengguna`, `permintaan`, `kegiatan`, `petugas`, `tips`, `statistik`, `stok`) | Dashboard admin: statistik, grafik, statistik perkembangan pendonor per bulan/tahun, setujui/tolak permintaan, buat dan edit kegiatan, kelola tips kesehatan, isi stok darah per golongan, akun & penugasan Staff/Medis |
 | `/dashboard/tiket`, `/dashboard/pencapaian` | Screening, tiket QR, badge, leaderboard |
 | `/lupa-password`, `/ganti-password` | Permintaan reset (diproses Developer) dan ganti password (semua sesi lama dicabut setelah password diganti) |
