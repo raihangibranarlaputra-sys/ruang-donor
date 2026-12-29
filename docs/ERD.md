@@ -74,13 +74,18 @@ erDiagram
         int units_needed
         int units_filled
         enum urgency
-        enum status "PENDING|APPROVED|FULFILLED|READY|REJECTED|CANCELLED"
+        enum status "PENDING|APPROVED|FULFILLED|READY|COLLECTED|REJECTED|CANCELLED"
         varchar letter_key "foto surat permintaan (privat)"
         varchar treating_hospital "RS tempat pasien dirawat (info)"
         timestamptz sample_received_at "sampel pasien diterima UDD"
         uuid sample_received_by_id FK "Staff UDD"
         timestamptz ready_at "darah siap diambil"
         uuid ready_by_id FK "Medis UDD"
+        timestamptz collected_at "darah diserahkan ke pemohon"
+        uuid collected_by_id FK "Staff UDD"
+        varchar collector_name "nama yang mengambil"
+        varchar handover_key "foto serah terima (privat, hanya Admin)"
+        varchar handover_note
     }
     blood_request_responses {
         uuid id PK
