@@ -12,7 +12,7 @@ import { FILE_KEY_RE, MSG } from "./files";
  */
 export const uploadRoot = () => path.resolve(process.env.UPLOAD_DIR || path.join(process.cwd(), "storage", "uploads"));
 
-export type ImageKind = "event" | "avatar" | "letter";
+export type ImageKind = "event" | "avatar" | "letter" | "handover";
 
 export class UploadError extends Error {
   constructor(public status: number, message: string) {
@@ -66,7 +66,7 @@ export function resolveKey(key: string): string | null {
 }
 
 export async function saveImage(kind: ImageKind, ownerId: string, data: Buffer): Promise<string> {
-  const folder = kind === "event" ? "events" : kind === "letter" ? "letters" : "avatars";
+  const folder = kind === "event" ? "events" : kind === "letter" ? "letters" : kind === "handover" ? "handovers" : "avatars";
   const key = `${folder}/${ownerId}/${randomBytes(12).toString("hex")}.webp`;
   const full = resolveKey(key);
   if (!full) throw new UploadError(400, "ID pemilik tidak valid.");
