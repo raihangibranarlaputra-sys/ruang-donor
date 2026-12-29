@@ -5,6 +5,7 @@ Semua perubahan penting pada Ruang Donor dicatat di sini.
 ## [Belum dirilis]
 
 ### Ditambahkan
+- Serah terima darah: setelah Medis menyatakan Darah siap diambil, Staff mencatat penyerahan di `/staff/serah-terima` (nama pengambil, surat asli dicocokkan, identitas diperiksa, foto serah terima wajib). Status jadi **Darah sudah diambil**, pemohon diberi notifikasi, dan foto hanya bisa dibuka Admin (`/admin/permintaan`). Butuh `npx prisma migrate deploy` (migration `20261212100000_serah_terima_darah`).
 - Tab Sudah Selesai (riwayat) di halaman Kegiatan, bisa dicari dengan kata kunci yang sama seperti kegiatan mendatang.
 - Tombol Duplikat di Kelola Kegiatan: menyalin kegiatan lama jadi Draft baru dengan jadwal digeser kelipatan 7 hari dan petugas yang sama; peserta dan gambar tidak ikut disalin.
 - Tombol Ekspor Excel dan CSV di halaman Pertumbuhan Pendonor (`/api/admin/statistik-export`): pendonor baru dan donor selesai per bulan, serta per tahun di berkas Excel.
