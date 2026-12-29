@@ -16,7 +16,7 @@ export default async function AdminPermintaan({ searchParams }: { searchParams: 
   const { ok, error } = await searchParams;
   const rows = await prisma.bloodRequest.findMany({
     orderBy: { createdAt: "desc" }, take: 100,
-    include: { hospital: { select: { name: true } }, requester: { select: { name: true } } },
+    include: { hospital: { select: { name: true } }, requester: { select: { name: true } }, collectedBy: { select: { name: true } } },
   });
 
   const info = (r: (typeof rows)[number]) => ({ bloodType: r.bloodType, unitsNeeded: r.unitsNeeded, urgency: r.urgency, hospitalName: r.hospital.name });
@@ -61,6 +61,14 @@ export default async function AdminPermintaan({ searchParams }: { searchParams: 
                   <td className="px-4 py-3">
                     <StatusBadge status={r.status} />
                     {r.status === "APPROVED" && <div className="mt-1 text-xs text-muted">{r.sampleReceivedAt ? `Sampel diterima ${fmtDate(r.sampleReceivedAt)}` : "Sampel belum diterima"}</div>}
+                    {r.status === "COLLECTED" && (
+                      <div className="mt-1 space-y-0.5 text-xs text-muted">
+                        <div>{r.collectedAt ? `Diambil ${fmtDate(r.collectedAt)}` : "Diambil"}{r.collectorName ? ` oleh ${r.collectorName}` : ""}</div>
+                        {r.collectedBy && <div>Dicatat Staff {r.collectedBy.name}</div>}
+                        {r.handoverNote && <div>Catatan: {r.handoverNote}</div>}
+                        {fileUrl(r.handoverKey) && <a href={fileUrl(r.handoverKey)!} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 hover:underline">Lihat foto serah terima</a>}
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     {r.status === "PENDING" ? (
