@@ -5,6 +5,7 @@ const ITEMS: NavItem[] = [
   { href: "/staff", label: "Kegiatan Saya", icon: "scan", exact: true },
   { href: "/staff/mandiri", label: "Donor Mandiri", icon: "qr" },
   { href: "/staff/sampel", label: "Sampel Pemohon", icon: "list" },
+  { href: "/staff/serah-terima", label: "Serah Terima", icon: "check" },
   { href: "/staff/profil", label: "Foto Profil", icon: "user" },
 ];
 
