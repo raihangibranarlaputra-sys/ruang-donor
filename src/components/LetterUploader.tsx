@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ACCEPT_ATTR, ACCEPT_TYPES, EXT_RE, MAX_UPLOAD_BYTES, MSG } from "@/lib/files";
 
 type UploadResult = { ok?: boolean; key?: string; error?: string } | null;
@@ -12,8 +12,20 @@ function check(file: File): string | null {
   return null;
 }
 
-/** Pilih foto surat -> langsung diunggah -> kuncinya masuk ke input tersembunyi yang ikut terkirim bersama form. */
-export default function LetterUploader({ name = "letterKey" }: { name?: string }) {
+type Props = {
+  name?: string;
+  /** Alamat API unggah. Bawaan: foto surat permintaan darah. */
+  endpoint?: string;
+  /** Nama benda yang diunggah, dipakai di pesan (mis. "surat", "foto serah terima"). */
+  noun?: string;
+  /** true = di HP langsung membuka kamera (untuk foto bukti yang diambil di tempat). */
+  camera?: boolean;
+};
+
+/** Pilih foto -> langsung diunggah -> kuncinya masuk ke input tersembunyi yang ikut terkirim bersama form. */
+export default function LetterUploader({ name = "letterKey", endpoint = "/api/permintaan/surat", noun = "surat", camera = false }: Props) {
+  const uid = useId();
+  const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
   const input = useRef<HTMLInputElement>(null);
   const busyRef = useRef(false);
   const [preview, setPreview] = useState<string | null>(null);
@@ -50,7 +62,7 @@ export default function LetterUploader({ name = "letterKey" }: { name?: string }
     const fd = new FormData();
     fd.append("file", f);
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/permintaan/surat");
+    xhr.open("POST", endpoint);
     xhr.responseType = "json";
     xhr.upload.onprogress = (ev) => ev.lengthComputable && setProgress(Math.round((ev.loaded / ev.total) * 100));
     const done = () => {
@@ -64,13 +76,13 @@ export default function LetterUploader({ name = "letterKey" }: { name?: string }
         setKey(body.key);
       } else {
         clear();
-        setError(body?.error ?? "Gagal mengunggah surat. Coba lagi.");
+        setError(body?.error ?? `Gagal mengunggah ${noun}. Coba lagi.`);
       }
     };
     xhr.onerror = () => {
       done();
       clear();
-      setError("Koneksi terputus. Surat belum tersimpan, coba lagi.");
+      setError(`Koneksi terputus. ${Noun} belum tersimpan, coba lagi.`);
     };
     xhr.send(fd);
   }
@@ -80,16 +92,17 @@ export default function LetterUploader({ name = "letterKey" }: { name?: string }
       <input type="hidden" name={name} value={key} />
       <input
         ref={input}
-        id="letterFile"
+        id={uid}
         type="file"
         accept={ACCEPT_ATTR}
+        {...(camera ? { capture: "environment" as const } : {})}
         onChange={pick}
         disabled={progress !== null}
         className="input"
-        aria-label="Pilih foto surat permintaan darah"
+        aria-label={`Pilih foto ${noun}`}
       />
       {preview && (
-        <img src={preview} alt="Pratinjau surat permintaan darah" className="max-h-56 w-auto rounded-lg border border-brand-100 object-contain" />
+        <img src={preview} alt={`Pratinjau ${noun}`} className="max-h-56 w-auto rounded-lg border border-brand-100 object-contain" />
       )}
       {progress !== null && (
         <div className="h-2 w-full overflow-hidden rounded-full bg-brand-100" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Progres unggah">
@@ -97,7 +110,7 @@ export default function LetterUploader({ name = "letterKey" }: { name?: string }
         </div>
       )}
       {progress !== null && <p className="text-xs text-muted">Mengunggah… {progress}%</p>}
-      {key && progress === null && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">Surat berhasil diunggah.</p>}
+      {key && progress === null && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">{Noun} berhasil diunggah.</p>}
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-800">{error}</p>}
       {!key && !error && progress === null && <p className="text-xs text-muted">Format JPG, JPEG, PNG, atau WEBP. Maksimal 5 MB.</p>}
     </div>
