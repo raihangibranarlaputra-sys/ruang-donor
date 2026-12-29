@@ -54,6 +54,7 @@ export default async function PermintaanSayaPage({ searchParams }: { searchParam
                   <p className="mt-2 text-sm">{r.sampleReceivedAt ? "Donor sudah mencukupi. UDD sedang menguji kecocokan darahnya." : `Donor sudah mencukupi. Segera bawa sampel darah pasien dan surat asli ke ${UDD_NAME}.`}</p>
                 )}
                 {r.status === "READY" && <p className="mt-2 rounded-lg bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900">Darah siap diambil di {UDD_NAME}. Bawa surat permintaan dari rumah sakit.</p>}
+                {r.status === "COLLECTED" && <p className="mt-2 text-sm">{r.collectedAt ? `✓ Darah sudah diambil pada ${fmtDate(r.collectedAt)}.` : "✓ Darah sudah diambil."} Semoga pasien lekas pulih.</p>}
               </div>
               <StatusBadge status={r.status} />
               {(r.status === "PENDING" || r.status === "APPROVED") && r.unitsFilled === 0 && !r.sampleReceivedAt && (
