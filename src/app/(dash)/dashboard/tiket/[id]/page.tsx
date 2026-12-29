@@ -37,7 +37,8 @@ export default async function TiketDetailPage({ params, searchParams }: { params
 
   const st = reg.ticket ? ticketState(reg.ticket, reg, reg.event) : null;
   const locked = !!reg.ticket?.checkedInAt || reg.screening?.status === "REVIEWED";
-  const qr = reg.ticket ? await QRCode.toString(qrPayload(reg.ticket.token), { type: "svg", margin: 1, width: 240, errorCorrectionLevel: "M" }) : null;
+  const checkedIn = st?.state === "CHECKED_IN";
+  const qr = reg.ticket && !checkedIn ? await QRCode.toString(qrPayload(reg.ticket.token), { type: "svg", margin: 1, width: 240, errorCorrectionLevel: "M" }) : null;
   const questions = questionsFor(profile?.gender);
 
   return (
@@ -54,6 +55,24 @@ export default async function TiketDetailPage({ params, searchParams }: { params
           Donor selesai pada {fmtDate(reg.donation.donatedAt)} {fmtTime(reg.donation.donatedAt)}. Terima kasih!
         </div>
       )}
+
+      {reg.ticket && checkedIn && (() => {
+        // Setelah check-in QR tidak dipakai lagi, jadi diganti status terbaru supaya pendonor tidak bingung.
+        const view = reg.donation
+          ? { box: "bg-emerald-50 text-emerald-900", title: "Donor selesai", text: "Check-in dan donor sudah selesai. Terima kasih sudah mendonor." }
+          : reg.screening?.status === "REVIEWED" && reg.screening.outcome === "DEFERRED"
+            ? { box: "bg-amber-50 text-amber-900", title: "Donor ditunda", text: "Petugas medis menunda donormu di kegiatan ini. Tanyakan alasannya langsung ke petugas medis di lokasi." }
+            : reg.screening?.status === "REVIEWED" && reg.screening.outcome === "ELIGIBLE"
+              ? { box: "bg-teal-50 text-teal-900", title: "Layak donor", text: "Kamu dinyatakan layak donor. Ikuti arahan petugas medis, donor selesai dicatat oleh petugas medis." }
+              : { box: "bg-brand-50 text-brand-900", title: "Check-in berhasil", text: "Tiketmu sudah dipakai. Tunggu giliran pemeriksaan oleh petugas medis. Donor selesai dicatat oleh petugas medis." };
+        return (
+          <section role="status" className={`card space-y-1 p-6 text-center ${view.box}`} aria-label="Status donor">
+            <div className="text-xs font-semibold uppercase tracking-wide opacity-70">Status tiket: {TICKET_LABEL.CHECKED_IN}</div>
+            <h2 className="text-lg font-extrabold">{view.title}</h2>
+            <p className="mx-auto max-w-sm text-sm">{view.text}</p>
+          </section>
+        );
+      })()}
 
       {reg.ticket && st && qr && (
         <section className="card flex flex-col items-center gap-3 p-6 text-center" aria-label="Tiket QR">
