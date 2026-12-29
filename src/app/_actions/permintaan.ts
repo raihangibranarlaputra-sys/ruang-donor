@@ -8,6 +8,8 @@ import { auditData } from "@/lib/audit";
 import { go, str } from "@/lib/form";
 import { BLOOD_LABEL } from "@/lib/blood";
 import { fmtDate } from "@/lib/format";
+import { isHandoverKeyOf } from "@/lib/files";
+import { readImage } from "@/lib/storage";
 import { MIN_INTERVAL_DAYS, addDays, parseDay, todayWib } from "@/lib/self-donation";
 import { UDD_NAME } from "@/lib/udd";
 
@@ -192,4 +194,57 @@ export async function markBloodReady(fd: FormData) {
   revalidatePath("/admin", "layout");
   revalidatePath("/permintaan-darah");
   go(back, "ok", "Darah dinyatakan siap diambil dan pemohon diberi tahu.");
+}
+
+/**
+ * Staff UDD mencatat darah sudah diserahkan ke pemohon: hanya setelah Medis menyatakan "Darah siap diambil".
+ * Wajib: nama yang mengambil, dua pemeriksaan (surat asli cocok, identitas diperiksa), dan foto serah terima.
+ * Fotonya privat: hanya Admin yang bisa membukanya.
+ */
+export async function handoverRequest(fd: FormData) {
+  const staff = await requireStaff();
+  const back = "/staff/serah-terima";
+  const id = z.string().uuid().safeParse(str(fd, "id"));
+  if (!id.success) go(back, "error", "Permintaan tidak ditemukan.");
+
+  const name = str(fd, "collectorName");
+  if (!/^\p{L}[\p{L}\s.'-]{1,119}$/u.test(name)) go(back, "error", "Isi nama yang mengambil darah (huruf saja, 2 sampai 120 karakter).");
+  if (fd.get("checkLetter") !== "on" || fd.get("checkId") !== "on") go(back, "error", "Centang dulu: surat asli sudah dicocokkan dan identitas pengambil sudah diperiksa.");
+  const note = str(fd, "note");
+  if (note.length > 300) go(back, "error", "Catatan paling banyak 300 karakter.");
+
+  const key = str(fd, "handoverKey");
+  if (!key) go(back, "error", "Foto serah terima wajib diunggah. Tunggu sampai muncul tulisan berhasil diunggah.");
+  if (!isHandoverKeyOf(staff.id, key) || !(await readImage(key))) go(back, "error", "Foto serah terima tidak valid. Unggah ulang fotonya.");
+
+  const req = await prisma.bloodRequest.findUnique({ where: { id: id.data! }, select: { id: true, requesterId: true } });
+  if (!req) go(back, "error", "Permintaan tidak ditemukan.");
+  const r = req!;
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      // status diperiksa di query yang sama: dua petugas bersamaan tidak bisa sama-sama mencatat penyerahan
+      const claim = await tx.bloodRequest.updateMany({
+        where: { id: r.id, status: "READY" },
+        data: { status: "COLLECTED", collectedAt: new Date(), collectedById: staff.id, collectorName: name, handoverKey: key, handoverNote: note || null },
+      });
+      if (claim.count === 0) throw new Stop("Permintaan ini belum berstatus Darah siap diambil, atau penyerahannya sudah dicatat.");
+      await tx.notification.create({
+        data: {
+          userId: r.requesterId, type: "BLOOD_REQUEST", title: "Darah sudah diambil",
+          body: `Penyerahan darah untuk permintaanmu di ${UDD_NAME} sudah dicatat. Semoga pasien lekas pulih.`,
+          link: "/dashboard/permintaan",
+        },
+      });
+      await tx.auditLog.create({ data: auditData(staff.id, "REQUEST_COLLECTED", "blood_requests", r.id, { from: "READY", to: "COLLECTED" }) });
+    });
+  } catch (e) {
+    if (e instanceof Stop) go(back, "error", e.message);
+    throw e;
+  }
+
+  revalidatePath("/staff", "layout");
+  revalidatePath("/medis", "layout");
+  revalidatePath("/admin", "layout");
+  go(back, "ok", "Penyerahan darah dicatat dan pemohon diberi tahu.");
 }
