@@ -5,7 +5,7 @@
 -- buka file ini > Execute (F5).
 -- Butuh PostgreSQL 13+ (gen_random_uuid() bawaan).
 --
--- File ini berisi ENAM bagian yang harus dijalankan berurutan dalam satu kali Execute:
+-- File ini berisi TUJUH bagian yang harus dijalankan berurutan dalam satu kali Execute:
 --   BAGIAN 1 : skema dasar (tabel, index, foreign key, CHECK)
 --   BAGIAN 2 : revisi (role Staff/Medis/Developer, login nomor HP, reset password oleh
 --              Developer, screening terenkripsi, tiket QR, penugasan petugas, error log,
@@ -18,6 +18,8 @@
 --   BAGIAN 5 : permintaan darah diproses di UDD PMI Provinsi Lampung (surat, sampel, darah siap).
 --              Isinya sama dengan prisma/migrations/20261210160000_permintaan_udd/migration.sql
 --   BAGIAN 6 : stok darah per golongan (tabel blood_stocks).
+--   BAGIAN 7 : serah terima darah (status COLLECTED + foto serah terima). Isinya sama dengan
+--              prisma/migrations/20261212100000_serah_terima_darah/migration.sql
 --              Isinya sama dengan prisma/migrations/20261211170000_blood_stocks/migration.sql
 -- Pakai file ini HANYA di database KOSONG. Kalau memakai Prisma, jangan jalankan file ini;
 -- cukup `npx prisma migrate deploy`.
@@ -556,6 +558,7 @@ INSERT INTO "hospitals" ("name", "address", "city")
 SELECT 'UDD PMI Provinsi Lampung', 'Jl. Sam Ratulangi No.105, Penengahan', 'Bandar Lampung'
 WHERE NOT EXISTS (
     SELECT 1 FROM "hospitals" WHERE "name" = 'UDD PMI Provinsi Lampung' AND "city" = 'Bandar Lampung'
+);
 
 
 -- ################################ BAGIAN 6 ################################
@@ -587,4 +590,27 @@ ALTER TABLE "blood_stocks" ADD CONSTRAINT "blood_stocks_updated_by_id_fkey" FORE
 -- ───────────── CHECK CONSTRAINT (validasi data, tidak dikelola Prisma) ─────────────
 ALTER TABLE "blood_stocks"
     ADD CONSTRAINT "chk_stock_units" CHECK ("units" >= 0);
-);
+
+
+-- ################################ BAGIAN 7 ################################
+
+-- ============================================================================
+-- Ruang Donor - migration 7: serah terima darah (status "Darah sudah diambil").
+--
+-- AMAN untuk data lama: hanya MENAMBAH nilai enum dan kolom baru (semua boleh kosong).
+-- Tidak ada DROP / DELETE / UPDATE. Permintaan lama tidak berubah.
+-- ============================================================================
+
+-- ─────────────────────────────── ENUM ───────────────────────────────
+ALTER TYPE "RequestStatus" ADD VALUE IF NOT EXISTS 'COLLECTED';
+
+-- ─────────────────────────────── KOLOM BARU ───────────────────────────────
+ALTER TABLE "blood_requests"
+    ADD COLUMN "collected_at" TIMESTAMPTZ(6),
+    ADD COLUMN "collected_by_id" UUID,
+    ADD COLUMN "collector_name" VARCHAR(120),
+    ADD COLUMN "handover_key" VARCHAR(200),
+    ADD COLUMN "handover_note" VARCHAR(300);
+
+-- ─────────────────────────── FOREIGN KEY ───────────────────────────
+ALTER TABLE "blood_requests" ADD CONSTRAINT "blood_requests_collected_by_id_fkey" FOREIGN KEY ("collected_by_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
