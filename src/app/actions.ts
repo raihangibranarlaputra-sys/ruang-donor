@@ -390,3 +390,15 @@ export async function setHealthTipActive(fd: FormData) {
   revalidatePath("/dashboard");
   go("/admin/tips", "ok", isActive ? "Tips diaktifkan." : "Tips dinonaktifkan.");
 }
+export async function deleteHealthTip(fd: FormData) {
+  const admin = await requireAdmin();
+  const idP = z.string().uuid().safeParse(str(fd, "id"));
+  if (!idP.success) go("/admin/tips", "error", "Data tidak valid.");
+  const id = idP.data!;
+  // deleteMany: kalau tips sudah terhapus (mis. dari tab lain), tidak melempar error 500.
+  const result = await prisma.healthTip.deleteMany({ where: { id } });
+  if (result.count === 0) go("/admin/tips", "error", "Tips tidak ditemukan.");
+  await prisma.auditLog.create({ data: { actorId: admin.id, action: "TIP_DELETE", entity: "health_tips", entityId: id } });
+  revalidatePath("/dashboard");
+  go("/admin/tips", "ok", "Tips dihapus.");
+}
