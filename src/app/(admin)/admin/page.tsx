@@ -17,11 +17,13 @@ export default async function AdminHome() {
   const [users, donors, pending, events, byType, donations, recent] = await Promise.all([
     prisma.user.count(),
     prisma.donorProfile.count(),
-    prisma.bloodRequest.count({ where: { status: { in: ["PENDING", "APPROVED"] } } }),
-    prisma.donationEvent.count({ where: { status: "PUBLISHED" } }),
+    // "aktif" = belum selesai: termasuk yang kantongnya sudah terpenuhi / darah siap diambil tapi belum diserahkan
+    prisma.bloodRequest.count({ where: { status: { in: ["PENDING", "APPROVED", "FULFILLED", "READY"] } } }),
+    // sama dengan halaman Kegiatan pendonor: kegiatan yang waktunya sudah lewat dianggap selesai
+    prisma.donationEvent.count({ where: { status: "PUBLISHED", endsAt: { gte: new Date() } } }),
     prisma.donorProfile.groupBy({ by: ["bloodType"], _count: { _all: true } }),
     prisma.donation.findMany({ where: { status: "COMPLETED", donatedAt: { gte: since } }, select: { donatedAt: true } }),
-    prisma.bloodRequest.findMany({ orderBy: { createdAt: "desc" }, take: 5, include: { hospital: { select: { name: true } } } }),
+    prisma.bloodRequest.findMany({ orderBy: { createdAt: "desc" }, take: 5, select: { id: true, bloodType: true, status: true, createdAt: true, patientName: true, unitsNeeded: true } }),
   ]);
 
   // donasi per bulan, 6 bulan terakhir
@@ -65,7 +67,7 @@ export default async function AdminHome() {
           {recent.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
               <BloodBadge type={r.bloodType} size="lg" />
-              <div className="flex-1 text-sm font-bold">{r.hospital.name}</div>
+              <div className="flex-1 text-sm"><span className="font-bold">{r.patientName}</span> <span className="text-xs text-muted">• {r.unitsNeeded} kantong</span></div>
               <StatusBadge status={r.status} />
               <span className="w-24 text-right text-xs text-muted">{fmtDate(r.createdAt)}</span>
             </li>
