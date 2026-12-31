@@ -8,17 +8,17 @@ import { Flash, BloodBadge } from "@/components/ui";
 import { audit } from "@/lib/audit";
 import { DONOR_INTERVAL_DAYS } from "@/lib/blood";
 import { decryptText } from "@/lib/crypto";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, fmtTime } from "@/lib/format";
 import { QUESTIONS, type ScreeningPayload } from "@/lib/screening";
 
 export const metadata: Metadata = { title: "Tinjauan Screening" };
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function MedisScreeningPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
+export default async function MedisScreeningPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string; ubah?: string }> }) {
   const medic = await requireMedic();
   const { id } = await params;
-  const { ok, error } = await searchParams;
+  const { ok, error, ubah } = await searchParams;
   if (!UUID.test(id)) notFound();
 
   const sub = await prisma.screeningSubmission.findUnique({
@@ -48,6 +48,8 @@ export default async function MedisScreeningPage({ params, searchParams }: { par
   const age = p?.birthDate ? Math.floor((Date.now() - p.birthDate.getTime()) / (365.25 * 86400000)) : null;
   const daysSince = p?.lastDonationDate ? Math.floor((Date.now() - p.lastDonationDate.getTime()) / 86400000) : null;
   const done = !!sub.registration.donation;
+  // Hasil "ditunda" ditampilkan sebagai kartu hasil, bukan form, kecuali petugas menekan "Ubah hasil".
+  const deferredLocked = !done && sub.status === "REVIEWED" && sub.outcome === "DEFERRED" && ubah !== "1";
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -95,6 +97,18 @@ export default async function MedisScreeningPage({ params, searchParams }: { par
         <h2 className="font-extrabold">Hasil tinjauan</h2>
         {done ? (
           <p className="text-sm font-semibold text-emerald-700">Donor selesai pada {fmtDate(sub.registration.donation!.donatedAt)}. Tinjauan tidak bisa diubah lagi.</p>
+        ) : deferredLocked ? (
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-rose-700">Hasil: Ditunda. Peserta ini tidak donor pada kegiatan ini.</p>
+            {sub.reviewedAt && <p className="text-xs text-muted">Ditinjau pada {fmtDate(sub.reviewedAt)} {fmtTime(sub.reviewedAt)}</p>}
+            {note && (
+              <div className="rounded-lg bg-rose-50 px-3 py-2 text-sm">
+                <div className="text-xs font-bold uppercase text-rose-700">Catatan petugas</div>
+                {note}
+              </div>
+            )}
+            <Link href={`/medis/screening/${sub.id}?ubah=1`} className="btn btn-outline">Ubah hasil</Link>
+          </div>
         ) : (
           <form action={reviewScreening} className="space-y-3">
             <input type="hidden" name="id" value={sub.id} />
