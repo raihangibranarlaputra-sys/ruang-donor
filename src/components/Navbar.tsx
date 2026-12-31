@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/", label: "Beranda" },
   { href: "/permintaan-darah", label: "Permintaan Darah" },
   { href: "/kegiatan", label: "Kegiatan" },
+  { href: "/peta", label: "Peta" },
   { href: "/tentang", label: "Tentang" },
 ];
 
