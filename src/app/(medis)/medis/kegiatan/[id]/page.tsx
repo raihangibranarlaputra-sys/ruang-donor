@@ -48,7 +48,15 @@ export default async function MedisEventPage({ params }: { params: Promise<{ id:
                   <span className={r.screening!.status === "NEEDS_MEDICAL" ? "font-bold text-rose-700" : ""}>{LABEL[r.screening!.status]}</span>
                   {r.screening!.outcome && <span className="text-xs text-muted"> • {r.screening!.outcome === "ELIGIBLE" ? "layak" : "ditunda"}</span>}
                 </td>
-                <td className="px-4 py-3">{r.donation ? <span className="font-semibold text-emerald-700">Selesai</span> : "—"}</td>
+                <td className="px-4 py-3">
+                  {r.donation ? (
+                    <span className="font-semibold text-emerald-700">Selesai</span>
+                  ) : r.screening!.outcome === "DEFERRED" ? (
+                    <span className="font-semibold text-rose-700">Tidak donor</span>
+                  ) : (
+                    "—"
+                  )}
+                </td>
                 <td className="px-4 py-3"><Link href={`/medis/screening/${r.screening!.id}`} className="font-semibold text-brand-600 hover:underline">Periksa →</Link></td>
               </tr>
             ))}
