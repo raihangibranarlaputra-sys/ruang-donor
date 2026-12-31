@@ -32,6 +32,12 @@ export default async function EditKegiatan({ params, searchParams }: { params: P
         <div><label className="label" htmlFor="organizer">Penyelenggara</label><input id="organizer" name="organizer" maxLength={150} defaultValue={e.organizer ?? ""} className="input" /></div>
         <div><label className="label" htmlFor="locationName">Lokasi</label><input id="locationName" name="locationName" required minLength={3} maxLength={200} defaultValue={e.locationName} className="input" /></div>
         <div><label className="label" htmlFor="address">Alamat (opsional)</label><input id="address" name="address" maxLength={255} defaultValue={e.address ?? ""} className="input" /></div>
+        <div>
+          <label className="label" htmlFor="coords">Koordinat peta (opsional)</label>
+          <input id="coords" name="coords" className="input" placeholder="-5.443612, 105.279213"
+            defaultValue={e.latitude != null && e.longitude != null ? `${Number(e.latitude)}, ${Number(e.longitude)}` : ""} />
+          <p className="mt-1 text-xs text-muted">Kosongkan jika tidak ingin tampil di Peta.</p>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className="label" htmlFor="startsAt">Mulai (WIB)</label><input id="startsAt" name="startsAt" type="datetime-local" required defaultValue={toWibInput(e.startsAt)} className="input" /></div>
           <div><label className="label" htmlFor="endsAt">Selesai (WIB)</label><input id="endsAt" name="endsAt" type="datetime-local" required defaultValue={toWibInput(e.endsAt)} className="input" /></div>
