@@ -89,21 +89,21 @@ async function main() {
 
   // ── Rumah sakit ──
   const hospitalData = [
-    { name: "RS Advent Bandar Lampung", address: "Jl. Teuku Umar No.48", lat: -5.4109, lng: 105.2586 },
+    { name: "RS Advent Bandar Lampung", address: "Jl. Teuku Umar No.48", lat: -5.391866, lng: 105.262238 },
     { name: "RS Urip Sumoharjo", address: "Jl. Urip Sumoharjo No.200", lat: -5.3912, lng: 105.2689 },
     { name: "RS Bhayangkara", address: "Jl. Pramuka, Rajabasa", lat: -5.3611, lng: 105.2548 },
-    { name: "UDD PMI Provinsi Lampung", address: "Jl. Sam Ratulangi No.105, Penengahan" },
-    { name: "RSUD Dr. H. Abdul Moeloek", address: "Jl. Dr. Rivai No.6, Penengahan" },
-    { name: "RS Imanuel Way Halim", address: "Jl. Soekarno-Hatta No.1, Way Dadi" },
-    { name: "RS Hermina Lampung", address: "Jl. Tulang Bawang No.21-23, Enggal" },
-    { name: "RS Budi Medika", address: "Jl. Yos Sudarso No.85, Bumi Waras" },
-    { name: "RS Dr. A. Dadi Tjokrodipo", address: "Jl. Basuki Rahmat No.73, Sumur Putri" },
+    { name: "UDD PMI Provinsi Lampung", address: "Jl. Sam Ratulangi No.105, Penengahan", lat: -5.400737, lng: 105.257579 },
+    { name: "RSUD Dr. H. Abdul Moeloek", address: "Jl. Dr. Rivai No.6, Penengahan", lat: -5.403039, lng: 105.258435 },
+    { name: "RS Imanuel Way Halim", address: "Jl. Soekarno-Hatta No.1, Way Dadi", lat: -5.386000, lng: 105.287773 },
+    { name: "RS Hermina Lampung", address: "Jl. Tulang Bawang No.21-23, Enggal", lat: -5.417703, lng: 105.260845 },
+    { name: "RS Budi Medika", address: "Jl. Yos Sudarso No.85, Bumi Waras", lat: -5.443612, lng: 105.279213 },
+    { name: "RS Dr. A. Dadi Tjokrodipo", address: "Jl. Basuki Rahmat No.73, Sumur Putri", lat: -5.436275, lng: 105.253205 },
   ];
   const hospitals: Record<string, string> = {};
   for (const h of hospitalData) {
     const row = await prisma.hospital.upsert({
       where: { name_city: { name: h.name, city: "Bandar Lampung" } },
-      update: {},
+      update: { latitude: h.lat, longitude: h.lng },
       create: { name: h.name, address: h.address, city: "Bandar Lampung", latitude: h.lat, longitude: h.lng },
     });
     hospitals[h.name] = row.id;
