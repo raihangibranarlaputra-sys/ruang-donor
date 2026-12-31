@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
-import { createHealthTip, setHealthTipActive } from "@/app/actions";
+import { createHealthTip, deleteHealthTip, setHealthTipActive } from "@/app/actions";
 import { Flash } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 
@@ -47,6 +47,13 @@ export default async function AdminTips({ searchParams }: { searchParams: Promis
               <input type="hidden" name="active" value={t.isActive ? "0" : "1"} />
               <button className="btn btn-outline !px-3 !py-1.5">{t.isActive ? "Nonaktifkan" : "Aktifkan"}</button>
             </form>
+            <details>
+              <summary className="btn btn-outline !px-3 !py-1.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden">Hapus</summary>
+              <form action={deleteHealthTip} className="mt-2">
+                <input type="hidden" name="id" value={t.id} />
+                <button className="btn btn-primary !px-3 !py-1.5">Ya, hapus</button>
+              </form>
+            </details>
           </li>
         ))}
       </ul>
