@@ -168,20 +168,30 @@ async function main() {
     });
   }
 
-  // ── Kegiatan donor (tanggal sesuai desain: 25 Nov, 06 Des, 13 Des 2026) ──
-  const events = [
+  // ── Kegiatan donor ──
+  // Tiga kegiatan pertama = data demo lama (25 Nov, 06 Des, 13 Des 2026). Tiga berikutnya = kegiatan 2027
+  // lengkap dengan koordinat, supaya tampil di halaman Peta. lat/lng bersifat opsional.
+  const events: Array<{
+    slug: string; title: string; organizer: string; locationName: string; address?: string;
+    start: string; end: string; quota: number; lat?: number; lng?: number;
+  }> = [
     { slug: "aksi-donor-darah-pmi-bandar-lampung-2026-11", title: "Aksi Donor Darah Bersama PMI Bandar Lampung", organizer: "PMI Bandar Lampung", locationName: "Gedung PMI Lampung", start: "2026-11-25T08:00:00+07:00", end: "2026-11-25T12:00:00+07:00", quota: 150 },
     { slug: "donor-darah-mall-kedaton-2026-12", title: "Donor Darah di Mall Kedaton", organizer: "PMI Bandar Lampung", locationName: "Mall Kedaton", start: "2026-12-06T10:00:00+07:00", end: "2026-12-06T16:00:00+07:00", quota: 100 },
     { slug: "gerakan-donor-darah-untuk-negeri-2026-12", title: "Gerakan Donor Darah Untuk Negeri", organizer: "Universitas Teknokrat Indonesia", locationName: "Universitas Teknokrat Indonesia", start: "2026-12-13T08:00:00+07:00", end: "2026-12-13T15:00:00+07:00", quota: 200 },
+    { slug: "aksi-donor-darah-pmi-bandar-lampung-2027-01", title: "Aksi Donor Darah Bersama PMI Bandar Lampung", organizer: "PMI Bandar Lampung", locationName: "UDD PMI Provinsi Lampung", address: "Jl. Sam Ratulangi No.105, Penengahan", start: "2027-01-20T08:00:00+07:00", end: "2027-01-20T12:00:00+07:00", quota: 150, lat: -5.400737, lng: 105.257579 },
+    { slug: "donor-darah-peduli-sesama-rs-advent-2027-01", title: "Donor Darah Peduli Sesama di RS Advent", organizer: "RS Advent Bandar Lampung", locationName: "RS Advent Bandar Lampung", address: "Jl. Teuku Umar No.48, Kedaton", start: "2027-01-27T09:00:00+07:00", end: "2027-01-27T14:00:00+07:00", quota: 100, lat: -5.391866, lng: 105.262238 },
+    { slug: "donor-darah-akbar-rsud-abdul-moeloek-2027-02", title: "Donor Darah Akbar di RSUD Abdul Moeloek", organizer: "RSUD Dr. H. Abdul Moeloek", locationName: "RSUD Dr. H. Abdul Moeloek", address: "Jl. Dr. Rivai No.6, Penengahan", start: "2027-02-03T08:00:00+07:00", end: "2027-02-03T13:00:00+07:00", quota: 200, lat: -5.403039, lng: 105.258435 },
   ];
   for (const e of events) {
     await prisma.donationEvent.upsert({
       where: { slug: e.slug },
-      update: {},
+      // Koordinat hanya diperbarui untuk kegiatan yang memang punya; kegiatan lama dibiarkan apa adanya.
+      update: e.lat != null && e.lng != null ? { latitude: e.lat, longitude: e.lng } : {},
       create: {
-        slug: e.slug, title: e.title, organizer: e.organizer, locationName: e.locationName,
+        slug: e.slug, title: e.title, organizer: e.organizer, locationName: e.locationName, address: e.address ?? null,
         city: "Bandar Lampung", startsAt: new Date(e.start), endsAt: new Date(e.end),
         quota: e.quota, status: "PUBLISHED", createdById: admin.id,
+        latitude: e.lat ?? null, longitude: e.lng ?? null,
         description: "Mari ikut berpartisipasi dalam kegiatan donor darah untuk membantu sesama!",
       },
     });
