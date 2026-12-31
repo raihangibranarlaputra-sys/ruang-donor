@@ -6,6 +6,7 @@ import { Icon, Stat } from "@/components/ui";
 import { BLOOD_LABEL, BLOOD_ORDER } from "@/lib/blood";
 import { nf } from "@/lib/format";
 import { BULAN, ambilLaporan, tahunSekarang, tahunTersedia } from "@/lib/laporan";
+import { sekarangWib } from "@/lib/statistik-hitung";
 
 export const metadata: Metadata = { title: "Laporan Donor" };
 export const dynamic = "force-dynamic";
@@ -18,7 +19,10 @@ export default async function AdminLaporan({ searchParams }: { searchParams: Pro
   const year = years.includes(picked) ? picked : tahunSekarang();
   const lap = await ambilLaporan(year);
 
-  const perBulan = BULAN.map((label, i) => ({ label, value: lap.perBulan[i]! }));
+  // Tahun berjalan: bulan yang belum terjadi disembunyikan agar grafik tidak terlihat "turun ke 0".   
+  const [thnNow, blnNow] = sekarangWib();   
+  const upTo = year === thnNow ? blnNow : 12;   
+  const perBulan = BULAN.slice(0, upTo).map((label, i) => ({ label, value: lap.perBulan[i]! }));
   const perGolongan = BLOOD_ORDER.map((b) => ({ label: BLOOD_LABEL[b], value: lap.perGolongan[b] }));
   const terbanyak = [...perGolongan].sort((a, b) => b.value - a.value)[0];
   const q = `tahun=${year}`;
@@ -71,7 +75,7 @@ export default async function AdminLaporan({ searchParams }: { searchParams: Pro
             </tr>
           </thead>
           <tbody>
-            {BULAN.map((bln, i) => (
+            {BULAN.slice(0, upTo).map((bln, i) => (
               <tr key={bln} className="border-b border-brand-50">
                 <td className="py-1.5 pr-3 font-semibold">{bln}</td>
                 {BLOOD_ORDER.map((b) => <td key={b} className="px-2 py-1.5 text-right tabular-nums">{lap.matriks[i]![b]}</td>)}
