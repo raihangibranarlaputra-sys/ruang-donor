@@ -5,7 +5,7 @@ Semua perubahan penting pada Ruang Donor dicatat di sini.
 ## [Belum dirilis]
 
 ### Ditambahkan
-- Sertifikat donor bercorak Nusantara: pola kawung di sudut, pinggiran tumpal, cap bulat "Donor ke-N", dan warna/bingkai yang berubah mengikuti lencana (Donor Pertama 1-2, Rutin 3-4, Setia 5-9, Pahlawan Donor 10-24, Legenda Donor 25+). Pembuat gambar dipisah ke `src/lib/sertifikat-svg.ts` dan diuji.
+- Sertifikat donor bergaya baru (2000x1000): pita lengkung di sudut, bingkai emas, garis detak jantung, nama bertulisan tangan (font Great Vibes, lisensi SIL OFL, berkas di `assets/fonts`), dan medali bernomor "Donor ke-N" berdaun laurel. Warna pita dan medali mengikuti lencana (Donor Pertama 1-2 merah, Rutin 3-4 biru, Setia 5-9 hijau, Pahlawan Donor 10-24 emas, Legenda Donor 25+ biru malam dan merah dengan mahkota). Pembuat gambar ada di `src/lib/sertifikat-svg.ts` dan `src/lib/sertifikat-nama.ts`, dengan tes.
 - Serah terima darah: setelah Medis menyatakan Darah siap diambil, Staff mencatat penyerahan di `/staff/serah-terima` (nama pengambil, surat asli dicocokkan, identitas diperiksa, foto serah terima wajib). Status jadi **Darah sudah diambil**, pemohon diberi notifikasi, dan foto hanya bisa dibuka Admin (`/admin/permintaan`). Butuh `npx prisma migrate deploy` (migration `20261212100000_serah_terima_darah`).
 - Tab Sudah Selesai (riwayat) di halaman Kegiatan, bisa dicari dengan kata kunci yang sama seperti kegiatan mendatang.
 - Tombol Duplikat di Kelola Kegiatan: menyalin kegiatan lama jadi Draft baru dengan jadwal digeser kelipatan 7 hari dan petugas yang sama; peserta dan gambar tidak ikut disalin.

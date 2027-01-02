@@ -7,6 +7,7 @@ import { authorizeApi } from "@/lib/auth";
 import { BLOOD_LABEL } from "@/lib/blood";
 import { temaSertifikat } from "@/lib/sertifikat-tema";
 import { sertifikatSvg } from "@/lib/sertifikat-svg";
+import { renderNama } from "@/lib/sertifikat-nama";
 import { fmtDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -34,15 +35,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     where: { donorId: donation.donorId, status: "COMPLETED", donatedAt: { lte: donation.donatedAt } },
   });
   // Template sertifikat mengikuti lencana yang diraih pada donor ke-N.
-  const { tema: t, lencana, bintang } = temaSertifikat(donorKe);
+  const { lencana, bintang } = temaSertifikat(donorKe);
 
-  const logo = await sharp(await readFile(path.join(process.cwd(), "public", "logo.png"))).resize(150, 150, { fit: "inside" }).png().toBuffer();
+  const logo = await sharp(await readFile(path.join(process.cwd(), "public", "logo.png"))).resize(180, 180, { fit: "inside" }).png().toBuffer();
   const logoUri = `data:image/png;base64,${logo.toString("base64")}`;
   const nomor = `RD-${donation.donatedAt.getFullYear()}-${donation.id.slice(0, 8).toUpperCase()}`;
 
+  const namaGambar = await renderNama(auth.user.name, "#a3121f");
   const svg = sertifikatSvg({
-    tema: t, lencana, bintang, donorKe, logoUri,
-    nama: auth.user.name,
+    lencana, bintang, donorKe, logoUri,
+    nama: auth.user.name, namaGambar,
     tempat: donation.hospital?.name ?? donation.event?.title ?? "Ruang Donor",
     tanggal: fmtDate(donation.donatedAt),
     golongan: BLOOD_LABEL[donation.donor.bloodType],
