@@ -18,6 +18,17 @@ const go = (path: string, key: "ok" | "error", msg: string): never =>
 const wib = (v: string) => new Date(v.length === 16 ? `${v}:00+07:00` : v); // input datetime-local = WIB
 const str = (fd: FormData, k: string) => (fd.get(k) ?? "").toString().trim();
 
+/** "lintang, bujur" salinan Google Maps. Kosong = null, salah format = undefined. */
+function parseCoords(v: string): { lat: number; lng: number } | null | undefined {
+  const s = v.trim();
+  if (!s) return null;
+  const m = s.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+  if (!m) return undefined;
+  const lat = Number(m[1]), lng = Number(m[2]);
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return undefined;
+  return { lat, lng };
+}
+
 const BLOOD = z.enum(["A_POS", "A_NEG", "B_POS", "B_NEG", "AB_POS", "AB_NEG", "O_POS", "O_NEG"]);
 
 // ───────────────────────── Permintaan darah ─────────────────────────
@@ -212,6 +223,8 @@ export async function createEvent(fd: FormData) {
   if (!parsed.success) go("/admin/kegiatan", "error", parsed.error.issues[0]!.message);
   const d = parsed.data!;
   const startsAt = wib(d.startsAt), endsAt = wib(d.endsAt);
+  const geo = parseCoords(str(fd, "coords"));
+  if (geo === undefined) go("/admin/kegiatan", "error", "Koordinat tidak valid. Salin dari Google Maps, contoh: -5.443612, 105.279213");
   if (!(endsAt > startsAt)) go("/admin/kegiatan", "error", "Waktu selesai harus setelah waktu mulai.");
   if (endsAt < new Date()) go("/admin/kegiatan", "error", "Waktu selesai sudah lewat, kegiatan tidak akan tampil. Periksa tanggal dan tahunnya.");
 
@@ -220,6 +233,7 @@ export async function createEvent(fd: FormData) {
     data: {
       slug, title: d.title, organizer: d.organizer || null, locationName: d.locationName, address: d.address || null,
       city: "Bandar Lampung", startsAt, endsAt, quota: d.quota ?? null, description: d.description || null,
+      latitude: geo?.lat ?? null, longitude: geo?.lng ?? null,
       status: "PUBLISHED", createdById: admin.id,
     },
   });
@@ -250,6 +264,8 @@ export async function updateEvent(fd: FormData) {
   if (!parsed.success) go(back, "error", parsed.error.issues[0]!.message);
   const d = parsed.data!;
   const startsAt = wib(d.startsAt), endsAt = wib(d.endsAt);
+  const geo = parseCoords(str(fd, "coords"));
+  if (geo === undefined) go(back, "error", "Koordinat tidak valid. Salin dari Google Maps, contoh: -5.443612, 105.279213");
   if (!(endsAt > startsAt)) go(back, "error", "Waktu selesai harus setelah waktu mulai.");
 
   const old = await prisma.donationEvent.findUniqueOrThrow({
@@ -265,6 +281,7 @@ export async function updateEvent(fd: FormData) {
     data: {
       title: d.title, organizer: d.organizer || null, locationName: d.locationName, address: d.address || null,
       startsAt, endsAt, quota: d.quota ?? null, description: d.description || null,
+      latitude: geo?.lat ?? null, longitude: geo?.lng ?? null,
     },
   });
   await prisma.auditLog.create({ data: { actorId: admin.id, action: "EVENT_UPDATE", entity: "donation_events", entityId: id } });
